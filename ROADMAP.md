@@ -270,6 +270,70 @@ Small, and each has a known cause.
 
 ---
 
+# Next — Somebody drops out after the draw
+
+Bigger than the rest of v1.1, and written out because the design is
+the hard part rather than the code.
+
+## Where it stands
+
+Nobody can leave after the draw, and nobody can be removed.
+`withdraw_registration` refuses and points the person at the
+organizer; `remove_invitee` refuses as well. So the app's answer to a
+dropout today is that people sort it out between themselves, and the
+organizer is given no tool and no notification, because as far as the
+app is concerned nothing happened.
+
+Defensible, and it is at least honest rather than silently breaking a
+ring. But a December exchange of any size will meet this.
+
+## The repair
+
+If X drops out, X was buying for A and B was buying for X. Splice
+them: B now buys for A, and the ring closes with nobody else touched.
+
+What makes this worth doing is that it gives almost nothing away.
+
+- **A learns nothing.** They never knew who their giver was, so a
+  change of giver is invisible.
+- **B learns only that their person left**, which they would find out
+  anyway.
+- **The organizer can be told that X left and the match was
+  repaired**, without being told who B or A are. The one thing the
+  app exists to protect stays protected.
+
+## The three cases that make it more than a splice
+
+**A restriction may forbid B to give to A.** The repair has to check,
+and when the splice is not allowed, either find a longer repair -
+rotating three people instead of two - or tell the organizer it
+cannot be done automatically and why.
+
+**A two-person cycle has no splice.** X and B buying for each other,
+X leaves, B has nobody. Below a certain size the exchange simply
+breaks, and the app should say so rather than produce something
+incoherent.
+
+**B may already have shopped.** On the day of the draw a reassignment
+costs nothing. Three weeks in, somebody owns a present for the wrong
+person. This is the argument against doing it automatically: the app
+should do the work, and the organizer should decide whether to.
+
+## Shape
+
+- A function that, given an exchange and a person, works out the
+  repair, checks it against the restrictions, and either applies it
+  or explains why it cannot.
+- It runs on the organizer's say-so, not on the participant's: the
+  participant asks, the organizer sees what the repair would be and
+  confirms.
+- One new notification to B - their match has changed, open your page
+  - and one to the organizer confirming it is done. Nothing to A.
+- The removed person's wishlist and preferences go, as they do before
+  the draw. Their assignment rows go with the splice.
+
+---
+
 # Next — v2
 
 - [ ] Portuguese, for the app and the emails. Browsers will offer to translate the pages; the emails stay English either way. Note a long-standing bug between React and Chrome's translator, which can blank a section where text and links are mixed in one sentence.
@@ -292,6 +356,8 @@ Recorded so they aren't reopened by accident.
 
 # Housekeeping
 
+- [x] The cancel-registration button is hidden once the draw has run,
+      rather than being offered and failing on click
 - [ ] Two unused logo files, about 2.2 MB, still in the repo
 - [ ] A `_to_delete/` folder holding stray files
 - [ ] Two redundant `color-scheme` rules patching the date picker, now that the root follows the page theme

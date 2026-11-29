@@ -504,29 +504,50 @@ export default function RegisteredView({
 
       <div className="register-withdraw">
         <h2>Changed your mind?</h2>
-        <p>
-          You can take yourself out of this exchange up until the draw.
-          What you wrote and the restrictions you set are deleted; the
-          organizer sees you as invited but not registered, and you can
-          join again from the same link.
-        </p>
 
-        <button
-          type="button"
-          className="register-cancel"
-          disabled={busy}
-          onClick={() => {
-            const confirmed = window.confirm(
-              "Cancel your registration?\n\nYour wishlist, preferences, and restrictions will be deleted. You can register again from the same link."
-            );
+        {/*
+          The button went once the draw had run, rather than failing
+          on click. The database has always refused this - there is
+          somebody shopping for you and somebody you are shopping for,
+          and neither can be unpicked without the other knowing - but
+          the page still offered it, warned about deleting a wishlist,
+          and only then showed the error.
+        */}
+        {exchange.drawn ? (
+          <p>
+            The draw has happened, so this isn't something you can
+            undo here: somebody is already shopping for you, and
+            you're shopping for somebody. Talk to{" "}
+            {exchange.organizerName || "the organizer"} and they'll
+            sort it out with the people affected.
+          </p>
+        ) : (
+          <>
+            <p>
+              You can take yourself out of this exchange up until the
+              draw. What you wrote and the restrictions you set are
+              deleted; the organizer sees you as invited but not
+              registered, and you can join again from the same link.
+            </p>
 
-            if (confirmed) {
-              onWithdraw();
-            }
-          }}
-        >
-          Cancel my registration
-        </button>
+            <button
+              type="button"
+              className="register-cancel"
+              disabled={busy}
+              onClick={() => {
+                const confirmed = window.confirm(
+                  "Cancel your registration?\n\nYour wishlist, preferences, and restrictions will be deleted. You can register again from the same link."
+                );
+
+                if (confirmed) {
+                  onWithdraw();
+                }
+              }}
+            >
+              Cancel my registration
+            </button>
+          </>
+        )}
       </div>
     </>
   );

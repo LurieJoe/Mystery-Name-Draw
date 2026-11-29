@@ -790,6 +790,9 @@ check(
     // Nor nudge somebody to write a wishlist before a draw that has
     // already happened.
     "whoever draws you has only this to go on",
+    // Nor offer to cancel, which the database refuses once somebody
+    // is shopping for them.
+    "Cancel my registration",
   ]
 );
 
@@ -806,8 +809,8 @@ check(
         onWithdraw: () => {},
       })
     ),
-  ["The draw has happened"],
-  ["You're buying for"]
+  ["The draw has happened", "Talk to"],
+  ["You're buying for", "Cancel my registration"]
 );
 
 /*
