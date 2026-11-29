@@ -284,53 +284,105 @@ dropout today is that people sort it out between themselves, and the
 organizer is given no tool and no notification, because as far as the
 app is concerned nothing happened.
 
-Defensible, and it is at least honest rather than silently breaking a
-ring. But a December exchange of any size will meet this.
+Defensible, and at least honest rather than silently breaking a ring.
+But a December exchange of any size will meet this.
 
-## The repair
+## The repair, in principle
 
 If X drops out, X was buying for A and B was buying for X. Splice
 them: B now buys for A, and the ring closes with nobody else touched.
 
-What makes this worth doing is that it gives almost nothing away.
+Elfster does exactly this, and documents it with the same worked
+example in reverse: remove the middle person of a chain and the one
+who drew them inherits who they drew. Their help pages describe it as
+a targeted reassignment rather than a reshuffle of the group.
+
+What makes it worth doing is how little it gives away.
 
 - **A learns nothing.** They never knew who their giver was, so a
   change of giver is invisible.
 - **B learns only that their person left**, which they would find out
   anyway.
 - **The organizer can be told that X left and the match was
-  repaired**, without being told who B or A are. The one thing the
-  app exists to protect stays protected.
+  repaired**, without being told who B or A are.
 
-## The three cases that make it more than a splice
+## Why the plain splice is not enough
 
-**A restriction may forbid B to give to A.** The repair has to check,
-and when the splice is not allowed, either find a longer repair -
-rotating three people instead of two - or tell the organizer it
-cannot be done automatically and why.
+Measured on 29 November 2026, running the real `findAssignment` 2,000
+times with 13 people:
 
-**A two-person cycle has no splice.** X and B buying for each other,
-X leaves, B has nobody. Below a certain size the exchange simply
-breaks, and the app should say so rather than produce something
-incoherent.
+- **39.5% of draws contain at least one mutual pair** — two people
+  buying for each other
+- about 0.51 mutual pairs per draw on average
 
-**B may already have shopped.** On the day of the draw a reassignment
-costs nothing. Three weeks in, somebody owns a present for the wrong
-person. This is the argument against doing it automatically: the app
-should do the work, and the organizer should decide whether to.
+Re-run it with:
+
+```
+npm run smoke --silent && node -e '
+const { findAssignment } = require("./.tmp-smoke/draw/assignment.js");
+const people = Array.from({length: 13}, (_, i) => ({ id: "p"+i, name: "P"+i }));
+let runs = 2000, withMutual = 0;
+for (let r = 0; r < runs; r++) {
+  const to = new Map((findAssignment(people, []).assignments ?? [])
+    .map(p => [p.giverId, p.receiverId]));
+  for (const [g, rcv] of to) if (to.get(rcv) === g) { withMutual++; break; }
+}
+console.log((100*withMutual/runs).toFixed(1) + "% have a mutual pair");
+'
+```
+
+This happens because the draw is a bipartite matching: it finds any
+valid assignment rather than chaining everybody into one ring. So in
+roughly two exchanges in five, somebody is in a mutual pair — and if
+that person drops out, the splice says B buys for B.
+
+Elfster's documented rule has the same hole, and their pages say
+nothing about it, nor about whether the splice re-checks exclusions.
+Assume nothing either way; it may be handled in code and simplified
+in the help text.
+
+## The three tiers
+
+1. **Splice.** B takes A, when A is not B and no restriction forbids
+   it. Most cases.
+2. **Three-way rotation.** When the splice fails — X and B were
+   mutual, or a restriction forbids B giving to A — take another
+   pairing C to D and rewire B to D, C to A. Two people's matches
+   change instead of one, and the emails should say so.
+3. **Refuse.** When neither works, tell the organizer why rather than
+   inventing something. A small exchange with many restrictions can
+   genuinely have no repair.
+
+## An alternative worth weighing
+
+Make the draw produce a **single ring** rather than any valid
+matching. Mutual pairs then cannot exist, tier 2 is never needed for
+structural reasons, and the splice is always valid.
+
+Against it: a single ring is a slightly less random-feeling result,
+and it means changing an algorithm that currently works, is well
+tested, and has run a real exchange. Restrictions could still force
+tier 2 regardless. Worth doing only if the repair logic turns out to
+be the more expensive half.
 
 ## Shape
 
 - A function that, given an exchange and a person, works out the
   repair, checks it against the restrictions, and either applies it
   or explains why it cannot.
-- It runs on the organizer's say-so, not on the participant's: the
+- It runs on the organizer's say-so, not the participant's: the
   participant asks, the organizer sees what the repair would be and
-  confirms.
-- One new notification to B - their match has changed, open your page
-  - and one to the organizer confirming it is done. Nothing to A.
-- The removed person's wishlist and preferences go, as they do before
-  the draw. Their assignment rows go with the splice.
+  confirms. The reason is timing — on draw day a reassignment is
+  free; three weeks in, somebody owns a present for the wrong person.
+- One notification to each affected giver, and one to the organizer
+  confirming it is done. Nothing to A.
+- **Make that email unmistakable.** Elfster's own help pages warn
+  that once people know names have been drawn, a second email can
+  read as a glitch and go unopened. A subject line that looks like
+  the first one will be ignored by exactly the person who must act on
+  it.
+- The removed person's wishlist and preferences go, as they do
+  before the draw. Their assignment rows go with the splice.
 
 ---
 
