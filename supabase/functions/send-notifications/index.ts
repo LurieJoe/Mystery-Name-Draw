@@ -18,6 +18,7 @@ import {
   drawResultEmail,
   formatEmailDate,
   invitationEmail,
+  drawCompleteEmail,
   invitationsSentEmail,
   messageWaitingEmail,
   registrationClosedEmail,
@@ -149,6 +150,15 @@ function render(row: Claimed): Email | null {
 
     case "message_waiting":
       return messageWaitingEmail(personal);
+
+    case "draw_complete":
+      return drawCompleteEmail({
+        organizerName: row.organizerName,
+        exchangeName: row.exchangeName,
+        link,
+        people: numberFrom(row.context, "people"),
+        drawDate,
+      });
 
     case "invitations_sent":
       return invitationsSentEmail({

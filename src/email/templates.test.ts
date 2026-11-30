@@ -10,6 +10,7 @@ import {
   messageWaitingEmail,
   registrationClosedEmail,
   registrationReminderEmail,
+  drawCompleteEmail,
   invitationsSentEmail,
   rollCallEmail,
   type Email,
@@ -52,6 +53,10 @@ const toParticipants: [string, Email][] = [
 ];
 
 const toOrganizer: [string, Email][] = [
+  ["draw complete", drawCompleteEmail({
+    organizerName: "Dana", exchangeName: "Office Secret Santa", link: MANAGE,
+    people: 12, drawDate: "December 16",
+  })],
   ["invitations sent", invitationsSentEmail({
     organizerName: "Dana", exchangeName: "Office Secret Santa", link: MANAGE,
     recipients: [
@@ -82,6 +87,36 @@ check("January is not off by one",
 check("something that is not a date is left alone",
   formatEmailDate("soon") === "soon");
 check("and neither is an empty one", formatEmailDate("") === "");
+
+// The organizer's "the draw is done". The one email where a summary
+// of who drew whom would feel natural to write, and the one thing
+// the app exists to withhold from exactly this reader.
+{
+  const email = drawCompleteEmail({
+    organizerName: "Dana", exchangeName: "Office Secret Santa", link: MANAGE,
+    people: 12, drawDate: "December 16",
+  });
+
+  check(
+    "the organizer is told the draw ran, and how many",
+    email.body.includes("All 12 people have been matched")
+  );
+
+  check(
+    "and told plainly that they cannot see the pairings either",
+    email.body.includes("can't see who drew whom")
+  );
+
+  check(
+    "and not to unpick somebody on their own",
+    email.body.includes("don't remove them")
+  );
+
+  check(
+    "it carries the management link, not a personal one",
+    email.body.includes(MANAGE) && !email.body.includes("/me/")
+  );
+}
 
 // The organizer's record of a send. It must name who it reached and
 // must not carry anybody's personal link, which is the one thing that

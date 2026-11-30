@@ -61,10 +61,22 @@ begin
   from jsonb_array_elements(claim_notifications()) c
   where (c.value ->> 'exchangeId')::uuid = v_id;
 
+  -- Five, not four: the four participants plus the organizer's own
+  -- "the draw is done", which carries a count and no pairing.
   perform assert('the sender is handed what is ready',
-    jsonb_array_length(v_claimed) = 4);
+    jsonb_array_length(v_claimed) = 5);
 
-  v_one := v_claimed -> 0;
+  perform assert('and one of them is the organizer''s, with no invitee',
+    (select count(*) from jsonb_array_elements(v_claimed) c
+     where c.value ->> 'kind' = 'draw_complete') = 1);
+
+  -- Explicitly a participant's row. Taking element zero worked until
+  -- there was a second kind in the batch, and the organizer's has no
+  -- personal token for the assertions below to find.
+  select c.value into v_one
+  from jsonb_array_elements(v_claimed) c
+  where c.value ->> 'kind' = 'draw_result'
+  limit 1;
 
   perform assert('with an address', (v_one ->> 'to') like '%@%');
   perform assert('a name to greet them by', (v_one ->> 'name') is not null);
@@ -94,7 +106,7 @@ begin
 
   perform assert('a stale claim is picked up again',
     (select count(*) from jsonb_array_elements(claim_notifications()) c
-     where (c.value ->> 'exchangeId')::uuid = v_id) = 4);
+     where (c.value ->> 'exchangeId')::uuid = v_id) = 5);
 
   perform assert('and the attempt is counted',
     (select min(attempts) from notifications where exchange_id = v_id) = 2);

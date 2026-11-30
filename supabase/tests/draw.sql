@@ -246,6 +246,32 @@ begin
     (select drawn_at is not null from exchanges where id = v_due));
   perform assert('and its claim is released',
     (select draw_claimed_at is null from exchanges where id = v_due));
+
+  -- The organizer, who until now heard only when a draw failed.
+  perform assert('the organizer is told the draw happened',
+    exists (select 1 from notifications
+            where exchange_id = v_due
+              and kind = 'draw_complete'
+              and invitee_id is null));
+
+  perform assert('and is told how many were matched',
+    (select (context ->> 'people')::int from notifications
+     where exchange_id = v_due and kind = 'draw_complete') = 4);
+
+  -- The one thing this email must never carry. Checked against the
+  -- whole row, because a pairing could reach it through any column.
+  perform assert('and nothing whatever about who drew whom',
+    not exists (
+      select 1 from notifications n, assignments a
+      where n.exchange_id = v_due
+        and n.kind = 'draw_complete'
+        and a.exchange_id = v_due
+        and (n.context::text like '%' || a.giver_id::text || '%'
+          or n.context::text like '%' || a.receiver_id::text || '%')));
+
+  perform assert('while each participant still gets their own',
+    (select count(*) from notifications
+     where exchange_id = v_due and kind = 'draw_result') = 4);
   perform assert('everybody gives exactly once',
     (select count(distinct giver_id) from assignments
      where exchange_id = v_due) = 4);

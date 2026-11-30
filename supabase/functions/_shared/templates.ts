@@ -348,6 +348,57 @@ export function messageWaitingEmail(details: Personal): Email {
 
 /** Registration closed: who came, and who did not. */
 /**
+ * The draw ran, to the organizer.
+ *
+ * They set the thing up, chose the date, and chased the
+ * registrations, and until now the most important moment in the
+ * exchange happened in silence unless they were taking part - and
+ * then they only got the participant's email, which says nothing
+ * about the exchange as a whole. An organizer sitting it out had no
+ * way to know it had worked at all.
+ *
+ * It carries a count and nothing about who drew whom. That is the
+ * one temptation to resist here: a "draw complete" summary is
+ * exactly where pairings would feel natural, and the whole app rests
+ * on the organizer never seeing them.
+ */
+export function drawCompleteEmail(details: {
+  organizerName: string;
+  exchangeName: string;
+  link: string;
+  people: number;
+  drawDate: string;
+}): Email {
+  return {
+    subject: `${details.exchangeName}: the draw is done`,
+    body: compose(
+      [
+        `Hi ${details.organizerName},`,
+        ``,
+        `${details.exchangeName} drew on ${details.drawDate}. All ` +
+          `${details.people} people have been matched and emailed, ` +
+          `and each of them can now see the one name they're buying ` +
+          `for.`,
+        ``,
+        `You can't see who drew whom, and neither can anybody else. ` +
+          `That's the point of it, and it holds for you too.`,
+        ``,
+        `Your management page:`,
+        details.link,
+        ``,
+        `If somebody can't take part after all, don't remove them ` +
+          `yourself - there's a person shopping for them and a ` +
+          `person they're shopping for, and unpicking one breaks the ` +
+          `other. Get in touch and we'll sort it out properly.`,
+        ``,
+        MANAGEMENT_LINK_WARNING,
+      ],
+      ORGANIZER_SIGNOFF
+    ),
+  };
+}
+
+/**
  * A record of invitations going out, to the organizer who sent them.
  *
  * Not a copy of the invitation. Each one carries the private link
