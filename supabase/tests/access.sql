@@ -35,6 +35,7 @@ declare
   v_ada uuid;
   v_grace uuid;
   v_alan uuid;
+  v_alan_token text;
   v_view jsonb;
 begin
   -- A draw three weeks out, registration closing in a week.
@@ -69,7 +70,8 @@ begin
   from jsonb_array_elements(v_created -> 'invitees')
   where value ->> 'email' = 'grace@example.com';
 
-  select (value ->> 'id')::uuid into v_alan
+  select (value ->> 'id')::uuid, (value ->> 'token')
+    into v_alan, v_alan_token
   from jsonb_array_elements(v_created -> 'invitees')
   where value ->> 'email' = 'alan@example.com';
 
@@ -125,8 +127,13 @@ begin
   perform assert('restrictions open when registration closes',
     restrictions_are_open(v_exchange_id));
 
+  v_view := register_participant(v_ada_token, 'Rowan',
+    'Books about engines, and a lamp', 'No chocolate');
+  perform assert('somebody already registered can still edit their page',
+    v_view -> 'me' ->> 'wishlist' = 'Books about engines, and a lamp');
+
   begin
-    perform register_participant(v_ada_token, 'Rowan', null, null);
+    perform register_participant(v_alan_token, 'Theo', null, null);
     perform assert('registering after the deadline is refused', false);
   exception when check_violation then
     perform assert('registering after the deadline is refused', true);
@@ -194,7 +201,11 @@ begin
   perform assert('a participant is told one name, their own',
     my_assignment(v_ada_token) ->> 'name' = 'Theo');
   perform assert('and sees the wishlist of the person they drew',
-    my_assignment(v_grace_token) ->> 'wishlist' = 'Books about engines');
+    -- The edited text, not the original: what the giver reads has to
+    -- be whatever the receiver last saved, including a change made
+    -- after registration closed.
+    my_assignment(v_grace_token) ->> 'wishlist'
+      = 'Books about engines, and a lamp');
 
   -- Still nothing for the organizer, after the draw as before it.
   v_view := organizer_view(v_organizer_token);
