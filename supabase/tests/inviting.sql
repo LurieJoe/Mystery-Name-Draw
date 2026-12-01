@@ -356,10 +356,10 @@ begin
   -- Somebody who opted out
   -- ------------------------------------------------------------------
 
-  perform add_invitee(v_organizer_token, 'Alan', 'alan@example.com');
+  perform add_invitee(v_organizer_token, 'Caio Ferreira', 'caio@example.com');
 
   update invitees set unsubscribed_at = now()
-  where exchange_id = v_exchange_id and email = 'alan@example.com';
+  where exchange_id = v_exchange_id and email = 'caio@example.com';
 
   v_sent := send_invitations(v_organizer_token);
 
@@ -368,11 +368,11 @@ begin
     and not exists (
       select 1 from notifications n
       join invitees i on i.id = n.invitee_id
-      where i.email = 'alan@example.com' and n.kind = 'invitation'));
+      where i.email = 'caio@example.com' and n.kind = 'invitation'));
 
   perform assert('and is not recorded as having been invited',
     (select status from invitees
-     where exchange_id = v_exchange_id and email = 'alan@example.com')
+     where exchange_id = v_exchange_id and email = 'caio@example.com')
     = 'Invite Pending');
 
   -- ------------------------------------------------------------------

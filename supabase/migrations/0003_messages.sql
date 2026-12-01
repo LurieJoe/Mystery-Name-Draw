@@ -1,7 +1,7 @@
 -- Anonymous messaging between the two ends of one assignment.
 --
--- Joe draws Evelyn. Joe can ask her what scents she dislikes, and
--- Evelyn can ask her gifter for something specific. Neither question
+-- Marisol draws Rowan. Marisol can ask what scents Rowan dislikes,
+-- and Rowan can ask their gifter for something specific. Neither
 -- can be asked out loud without spoiling the draw.
 --
 -- Three things follow from that, and they shape everything here.

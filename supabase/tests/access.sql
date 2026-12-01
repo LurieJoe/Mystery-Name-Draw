@@ -30,12 +30,12 @@ declare
   v_created jsonb;
   v_exchange_id uuid;
   v_organizer_token text;
-  v_ada_token text;
-  v_grace_token text;
-  v_ada uuid;
-  v_grace uuid;
-  v_alan uuid;
-  v_alan_token text;
+  v_rowan_token text;
+  v_mina_token text;
+  v_rowan uuid;
+  v_mina uuid;
+  v_theo uuid;
+  v_theo_token text;
   v_view jsonb;
 begin
   -- A draw three weeks out, registration closing in a week.
@@ -46,11 +46,11 @@ begin
     'drawDate', (current_date + 21)::text,
     'timeZone', 'America/New_York',
     'organizer', jsonb_build_object(
-      'name', 'Joe', 'email', 'joe@example.com', 'participating', true),
+      'name', 'Thea Brandt', 'email', 'thea@example.com', 'participating', true),
     'invitees', jsonb_build_array(
-      jsonb_build_object('name', 'Rowan', 'email', 'ada@example.com'),
-      jsonb_build_object('name', 'Mina', 'email', 'grace@example.com'),
-      jsonb_build_object('name', 'Theo', 'email', 'alan@example.com'))
+      jsonb_build_object('name', 'Rowan', 'email', 'rowan@example.com'),
+      jsonb_build_object('name', 'Mina', 'email', 'mina@example.com'),
+      jsonb_build_object('name', 'Theo', 'email', 'theo@example.com'))
   ));
 
   v_exchange_id := (v_created ->> 'exchangeId')::uuid;
@@ -61,28 +61,28 @@ begin
     and length(v_organizer_token) = 64);
 
   select (value ->> 'token'), (value ->> 'id')::uuid
-    into v_ada_token, v_ada
+    into v_rowan_token, v_rowan
   from jsonb_array_elements(v_created -> 'invitees')
-  where value ->> 'email' = 'ada@example.com';
+  where value ->> 'email' = 'rowan@example.com';
 
   select (value ->> 'token'), (value ->> 'id')::uuid
-    into v_grace_token, v_grace
+    into v_mina_token, v_mina
   from jsonb_array_elements(v_created -> 'invitees')
-  where value ->> 'email' = 'grace@example.com';
+  where value ->> 'email' = 'mina@example.com';
 
   select (value ->> 'id')::uuid, (value ->> 'token')
-    into v_alan, v_alan_token
+    into v_theo, v_theo_token
   from jsonb_array_elements(v_created -> 'invitees')
-  where value ->> 'email' = 'alan@example.com';
+  where value ->> 'email' = 'theo@example.com';
 
   perform assert('every invitee gets their own token',
-    v_ada_token <> v_grace_token);
+    v_rowan_token <> v_mina_token);
 
   -- No token is stored in the clear.
   perform assert('tokens are stored only as hashes',
     not exists (
       select 1 from invitees
-      where invitee_token_hash in (v_ada_token, v_grace_token)
+      where invitee_token_hash in (v_rowan_token, v_mina_token)
     )
     and not exists (
       select 1 from exchanges where organizer_token_hash = v_organizer_token
@@ -102,12 +102,12 @@ begin
   perform assert('restrictions are shut until registration closes',
     not restrictions_are_open(v_exchange_id));
 
-  perform register_participant(v_ada_token, 'Rowan Hale',
+  perform register_participant(v_rowan_token, 'Rowan Hale',
     'Books about engines', 'No chocolate');
-  perform register_participant(v_grace_token, 'Mina Okafor',
+  perform register_participant(v_mina_token, 'Mina Okafor',
     'A good compiler', null);
 
-  v_view := registration_view(v_ada_token);
+  v_view := registration_view(v_rowan_token);
   perform assert('registering records the wishlist',
     v_view -> 'me' ->> 'wishlist' = 'Books about engines');
 
@@ -115,7 +115,7 @@ begin
   perform assert('an unregistered invitee is not offered as a choice',
     not exists (
       select 1 from jsonb_array_elements(v_view -> 'others')
-      where (value ->> 'id')::uuid = v_alan
+      where (value ->> 'id')::uuid = v_theo
     ));
 
   -- Move past the registration deadline.
@@ -127,35 +127,35 @@ begin
   perform assert('restrictions open when registration closes',
     restrictions_are_open(v_exchange_id));
 
-  v_view := register_participant(v_ada_token, 'Rowan',
+  v_view := register_participant(v_rowan_token, 'Rowan',
     'Books about engines, and a lamp', 'No chocolate');
   perform assert('somebody already registered can still edit their page',
     v_view -> 'me' ->> 'wishlist' = 'Books about engines, and a lamp');
 
   begin
-    perform register_participant(v_alan_token, 'Theo', null, null);
+    perform register_participant(v_theo_token, 'Theo', null, null);
     perform assert('registering after the deadline is refused', false);
   exception when check_violation then
     perform assert('registering after the deadline is refused', true);
   end;
 
   -- Rowan will not give to Mina. Her choice, and hers alone.
-  perform set_my_restriction(v_ada_token, v_grace, 'give');
+  perform set_my_restriction(v_rowan_token, v_mina, 'give');
 
-  v_view := registration_view(v_ada_token);
+  v_view := registration_view(v_rowan_token);
   perform assert('a participant sees their own restriction',
     jsonb_array_length(v_view -> 'myRestrictions') = 1);
 
-  v_view := registration_view(v_grace_token);
+  v_view := registration_view(v_mina_token);
   perform assert('and nobody else sees it',
     jsonb_array_length(v_view -> 'myRestrictions') = 0);
 
   -- The organizer adds one for Mina, in case she forgets.
   insert into restrictions (exchange_id, owner_invitee_id,
                             other_invitee_id, direction, set_by_organizer)
-  values (v_exchange_id, v_grace, v_ada, 'give', true);
+  values (v_exchange_id, v_mina, v_rowan, 'give', true);
 
-  v_view := registration_view(v_grace_token);
+  v_view := registration_view(v_mina_token);
   perform assert('an organizer-set restriction is not shown to its owner',
     jsonb_array_length(v_view -> 'myRestrictions') = 0);
 
@@ -163,20 +163,20 @@ begin
     (select count(*) from restrictions where exchange_id = v_exchange_id) = 2);
 
   -- Both sources coexist for the same pairing.
-  perform set_my_restriction(v_grace_token, v_ada, 'give');
+  perform set_my_restriction(v_mina_token, v_rowan, 'give');
   perform assert('a participant may hold the same restriction as the organizer',
     (select count(*) from restrictions
      where exchange_id = v_exchange_id
-       and owner_invitee_id = v_grace
-       and other_invitee_id = v_ada
+       and owner_invitee_id = v_mina
+       and other_invitee_id = v_rowan
        and direction = 'give') = 2);
 
-  perform clear_my_restriction(v_grace_token, v_ada, 'give');
+  perform clear_my_restriction(v_mina_token, v_rowan, 'give');
   perform assert('clearing their own leaves the organizer''s standing',
     (select count(*) from restrictions
      where exchange_id = v_exchange_id
-       and owner_invitee_id = v_grace
-       and other_invitee_id = v_ada
+       and owner_invitee_id = v_mina
+       and other_invitee_id = v_rowan
        and direction = 'give'
        and set_by_organizer) = 1);
 
@@ -194,17 +194,17 @@ begin
 
   -- The draw has run.
   insert into assignments (exchange_id, giver_id, receiver_id)
-  values (v_exchange_id, v_ada, v_alan),
-         (v_exchange_id, v_grace, v_ada);
+  values (v_exchange_id, v_rowan, v_theo),
+         (v_exchange_id, v_mina, v_rowan);
   update exchanges set drawn_at = now() where id = v_exchange_id;
 
   perform assert('a participant is told one name, their own',
-    my_assignment(v_ada_token) ->> 'name' = 'Theo');
+    my_assignment(v_rowan_token) ->> 'name' = 'Theo');
   perform assert('and sees the wishlist of the person they drew',
     -- The edited text, not the original: what the giver reads has to
     -- be whatever the receiver last saved, including a change made
     -- after registration closed.
-    my_assignment(v_grace_token) ->> 'wishlist'
+    my_assignment(v_mina_token) ->> 'wishlist'
       = 'Books about engines, and a lamp');
 
   -- Still nothing for the organizer, after the draw as before it.

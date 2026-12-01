@@ -535,7 +535,7 @@ console.log("\n8. Reading a pasted list");
   console.log("\n11. Who gets told when a restriction is removed");
 
   const nameOf = (id: string) =>
-    ({ a: "Rowan", b: "Mina", organizer: "Joe" })[id] ?? id;
+    ({ a: "Rowan", b: "Mina", organizer: "Thea" })[id] ?? id;
 
   const give = (ownerId: string, otherId: string): Restriction => ({
     ownerId,
@@ -582,7 +582,7 @@ console.log("\n8. Reading a pasted list");
   const bothNotice = removalNotice(both, 2, "Rowan", "Mina");
   check(
     "when both set it, the participant is named and the organizer isn't",
-    bothNotice.includes("Please let Rowan know") && !bothNotice.includes("Joe"),
+    bothNotice.includes("Please let Rowan know") && !bothNotice.includes("Thea"),
     bothNotice
   );
 
@@ -759,7 +759,7 @@ console.log("\n8. Reading a pasted list");
       noGiftLimit: false,
       remindBeforeRegistrationDeadline: true,
       remindBeforeDrawDate: false,
-      organizer: { name: " Joe ", email: " joe@example.com ", participating: true },
+      organizer: { name: " Thea Brandt ", email: " thea@example.com ", participating: true },
       invitees: [
         { name: " Rowan ", email: " rowan@example.com " },
         { name: "No address", email: "   " },
@@ -769,7 +769,7 @@ console.log("\n8. Reading a pasted list");
   );
 
   check("what people type gets trimmed on the way out", payload.name === "Office Secret Santa" && payload.giftBudget === "25");
-  check("and so do the organizer's own fields", payload.organizer.email === "joe@example.com");
+  check("and so do the organizer's own fields", payload.organizer.email === "thea@example.com");
   check(
     "a half-typed invitee with no address isn't sent",
     payload.invitees.length === 1 && payload.invitees[0].email === "rowan@example.com",
@@ -796,12 +796,12 @@ console.log("\n8. Reading a pasted list");
       allow_open_join: false,
       remind_before_registration_deadline: true,
       remind_before_draw_date: false,
-      organizer_name: "Joe",
-      organizer_email: "joe@example.com",
+      organizer_name: "Thea Brandt",
+      organizer_email: "thea@example.com",
       organizer_participates: true,
     },
     invitees: [
-      { id: "org", name: "Joe", email: "joe@example.com", status: "Registered", is_organizer: true },
+      { id: "org", name: "Thea Brandt", email: "thea@example.com", status: "Registered", is_organizer: true },
       { id: "a", name: "Rowan", email: "rowan@example.com", status: "Registered", wishlist: "A book" },
     ],
     restrictions: [
@@ -886,7 +886,7 @@ console.log("\n8. Reading a pasted list");
   // The organizer is a row in the database and a fixed id in the app.
   const withOrganizer = fromOrganizerView({
     invitees: [
-      { id: "org-row", name: "Joe", email: "joe@example.com", is_organizer: true },
+      { id: "org-row", name: "Thea Brandt", email: "thea@example.com", is_organizer: true },
       { id: "a", name: "Rowan", email: "rowan@example.com" },
     ],
     restrictions: [

@@ -23,7 +23,7 @@ declare
   v_code text;
   v_organizer_token text;
   v_joined jsonb;
-  v_evelyn_token text;
+  v_nadia_token text;
   v_preview jsonb;
   v_rowan uuid;
 begin
@@ -68,12 +68,12 @@ begin
   end;
 
   -- Somebody the organizer never listed.
-  v_joined := join_exchange(v_code, 'Evelyn', 'evelyn@example.com',
+  v_joined := join_exchange(v_code, 'Nadia Brandt', 'nadia@example.com',
     'Books about birds', 'Nothing with vanilla');
-  v_evelyn_token := v_joined ->> 'inviteeToken';
+  v_nadia_token := v_joined ->> 'inviteeToken';
 
   perform assert('a stranger can join and is given a token',
-    length(v_evelyn_token) = 64);
+    length(v_nadia_token) = 64);
   perform assert('and is registered straight away',
     v_joined -> 'registration' -> 'me' ->> 'status' = 'Registered');
   perform assert('with what they wrote',
@@ -92,14 +92,14 @@ begin
 
   -- The trap: anybody with the code plus a guess at an address.
   begin
-    perform join_exchange(v_code, 'Not Evelyn', 'evelyn@example.com', null, null);
+    perform join_exchange(v_code, 'Not Nadia', 'nadia@example.com', null, null);
     perform assert('an address that already registered cannot be taken over', false);
   exception when unique_violation then
     perform assert('an address that already registered cannot be taken over', true);
   end;
 
   perform assert('and the real person''s token still works',
-    registration_view(v_evelyn_token) -> 'me' ->> 'name' = 'Evelyn');
+    registration_view(v_nadia_token) -> 'me' ->> 'name' = 'Nadia Brandt');
 
   -- Rubbish in.
   begin

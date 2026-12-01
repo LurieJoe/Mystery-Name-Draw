@@ -13,8 +13,8 @@ declare
   v_created jsonb;
   v_exchange_id uuid;
   v_organizer_token text;
-  v_joe uuid; v_joe_token text;
-  v_evelyn uuid; v_evelyn_token text;
+  v_marisol uuid; v_marisol_token text;
+  v_rowan uuid; v_rowan_token text;
   v_view jsonb;
   v_msg jsonb;
 begin
@@ -30,78 +30,78 @@ begin
     'organizer', jsonb_build_object(
       'name', 'Dana', 'email', 'dana@example.com', 'participating', false),
     'invitees', jsonb_build_array(
-      jsonb_build_object('name', 'Joe', 'email', 'joe@example.com'),
-      jsonb_build_object('name', 'Evelyn', 'email', 'evelyn@example.com'))
+      jsonb_build_object('name', 'Marisol', 'email', 'marisol@example.com'),
+      jsonb_build_object('name', 'Rowan', 'email', 'rowan@example.com'))
   ));
 
   v_exchange_id := (v_created ->> 'exchangeId')::uuid;
   v_organizer_token := v_created ->> 'organizerToken';
 
-  select (value ->> 'id')::uuid, value ->> 'token' into v_joe, v_joe_token
+  select (value ->> 'id')::uuid, value ->> 'token' into v_marisol, v_marisol_token
   from jsonb_array_elements(v_created -> 'invitees')
-  where value ->> 'email' = 'joe@example.com';
+  where value ->> 'email' = 'marisol@example.com';
 
-  select (value ->> 'id')::uuid, value ->> 'token' into v_evelyn, v_evelyn_token
+  select (value ->> 'id')::uuid, value ->> 'token' into v_rowan, v_rowan_token
   from jsonb_array_elements(v_created -> 'invitees')
-  where value ->> 'email' = 'evelyn@example.com';
+  where value ->> 'email' = 'rowan@example.com';
 
   raise notice 'Event code: %', v_created ->> 'eventCode';
-  raise notice 'Joe and Evelyn each got their own registration token.';
+  raise notice 'Marisol and Rowan each got their own registration token.';
 
   update invitees set status = 'Registered', registered_at = now(),
-    preferences = case when id = v_evelyn then 'Likes candles' else null end
+    preferences = case when id = v_rowan then 'Likes candles' else null end
   where exchange_id = v_exchange_id;
 
   raise notice '';
-  raise notice '== The draw runs. Joe draws Evelyn. ==';
+  raise notice '== The draw runs. Marisol draws Rowan. ==';
 
   insert into assignments (exchange_id, giver_id, receiver_id)
-  values (v_exchange_id, v_joe, v_evelyn), (v_exchange_id, v_evelyn, v_joe);
+  values (v_exchange_id, v_marisol, v_rowan), (v_exchange_id, v_rowan, v_marisol);
   update exchanges set drawn_at = now() where id = v_exchange_id;
 
-  raise notice 'Joe is told: %', my_assignment(v_joe_token) ->> 'name';
-  raise notice 'Evelyn is told: %', my_assignment(v_evelyn_token) ->> 'name';
+  raise notice 'Joe is told: %', my_assignment(v_marisol_token) ->> 'name';
+  raise notice 'Rowan is told: %', my_assignment(v_rowan_token) ->> 'name';
 
   raise notice '';
   raise notice '== Joe asks his recipient a question ==';
 
-  perform send_message(v_joe_token, 'giver',
+  perform send_message(v_marisol_token, 'giver',
     'I know you like candles. Any scent you would rather avoid?');
 
-  v_view := my_thread(v_joe_token, 'giver');
-  raise notice 'Joe''s screen says he is writing to: %',
+  v_view := my_thread(v_marisol_token, 'giver');
+  raise notice 'Marisol''s screen says she is writing to: %',
     v_view ->> 'withLabel';
 
-  v_view := my_thread(v_evelyn_token, 'receiver');
-  raise notice 'Evelyn''s screen says the message is from: %',
+  v_view := my_thread(v_rowan_token, 'receiver');
+  raise notice 'Rowan''s screen says the message is from: %',
     v_view ->> 'withLabel';
   for v_msg in select * from jsonb_array_elements(v_view -> 'messages') loop
     raise notice '   %: %', v_msg ->> 'fromLabel', v_msg ->> 'body';
   end loop;
 
   raise notice '';
-  raise notice '== Evelyn answers without knowing who she is answering ==';
+  raise notice '== Rowan answers without knowing who they are answering ==';
 
-  perform send_message(v_evelyn_token, 'receiver', 'Nothing with vanilla, please.');
+  perform send_message(v_rowan_token, 'receiver', 'Nothing with vanilla, please.');
 
-  v_view := my_thread(v_joe_token, 'giver');
+  v_view := my_thread(v_marisol_token, 'giver');
   for v_msg in select * from jsonb_array_elements(v_view -> 'messages') loop
     raise notice '   %: %', v_msg ->> 'fromLabel', v_msg ->> 'body';
   end loop;
 
   raise notice '';
-  raise notice '== What Evelyn can see, in full ==';
-  raise notice '%', jsonb_pretty(my_thread(v_evelyn_token, 'receiver'));
-  raise notice 'Joe''s name appears in that: %',
-    my_thread(v_evelyn_token, 'receiver')::text like '%Joe%';
-  raise notice 'Joe''s id appears in that: %',
-    my_thread(v_evelyn_token, 'receiver')::text like '%' || v_joe::text || '%';
+  raise notice '== What Rowan can see, in full ==';
+  raise notice '%', jsonb_pretty(my_thread(v_rowan_token, 'receiver'));
+  raise notice 'Marisol''s name appears in that: %',
+    my_thread(v_rowan_token, 'receiver')::text like '%Joe%';
+  raise notice 'Marisol''s id appears in that: %',
+    my_thread(v_rowan_token, 'receiver')::text like '%' || v_marisol::text || '%';
 
   raise notice '';
   raise notice '== What Dana the organizer can see ==';
   v_view := organizer_view(v_organizer_token);
   raise notice 'Registered people: %', jsonb_array_length(v_view -> 'invitees');
-  -- "candles" is in Evelyn's preferences as well as in the message, so
+  -- "candles" is in Rowan's preferences as well as in the message, so
   -- checking for it would prove nothing. These words are only ever in
   -- the conversation.
   raise notice 'Any of the message text appears in her view: %',

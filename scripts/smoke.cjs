@@ -295,12 +295,12 @@ const thirteen = [
   // The organizer's own row carries "Organizer", not "Registered":
   // they are in the draw by taking part, not by registering. A
   // fixture that said Registered hid whether that was handled.
-  { id: "organizer", name: "Evelyn", email: "e@example.com", status: "Organizer" },
-  { id: "a", name: "Crys", email: "c@example.com", status: "Registered" },
-  { id: "b", name: "Sofia", email: "s@example.com", status: "Registered" },
-  { id: "c", name: "Marcio", email: "m@example.com", status: "Invited" },
-  { id: "d", name: "Paulo", email: "p@example.com", status: "Invited" },
-  { id: "e", name: "Eni", email: "en@example.com", status: "Invite Pending" },
+  { id: "organizer", name: "Thea", email: "thea@example.com", status: "Organizer" },
+  { id: "a", name: "Marisol", email: "marisol@example.com", status: "Registered" },
+  { id: "b", name: "Nadia", email: "nadia@example.com", status: "Registered" },
+  { id: "c", name: "Caio", email: "caio@example.com", status: "Invited" },
+  { id: "d", name: "Rowan", email: "rowan@example.com", status: "Invited" },
+  { id: "e", name: "Isa", email: "isa@example.com", status: "Invite Pending" },
 ];
 
 check(
@@ -320,8 +320,8 @@ check(
   [
     "<strong>3</strong> of 6 registered",
     // Named, because "who registered" is a question about people.
-    "Evelyn, Crys, Sofia",
-    "Marcio, Paulo, Eni",
+    "Thea, Marisol, Nadia",
+    "Caio, Rowan, Isa",
     "Still to register (3)",
     // And the ones nobody has written to yet.
     "1 person hasn't been emailed yet",
@@ -337,7 +337,7 @@ check(
         Component: ManageStep,
         extra: {
           roster: [
-            { id: "a", name: "Crys", email: "c@example.com", status: "Invited" },
+            { id: "a", name: "Marisol", email: "marisol@example.com", status: "Invited" },
           ],
           registrationOpen: false,
           registrationDeadline: "2026-12-11",

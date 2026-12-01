@@ -25,8 +25,8 @@ export type RestrictionDirection = "give" | "receive";
  *
  * Direction matters: an owner refusing to give to someone says nothing
  * about the reverse. Two participants can independently express the same
- * underlying constraint (Joe won't give to Evelyn; Evelyn won't receive
- * from Joe) - those stay two separate records, because they are two
+ * underlying constraint (Marisol won't give to Rowan; Rowan won't
+ * receive from Marisol) - those stay two separate records, because they are two
  * people's choices. The draw collapses them when it builds the set of
  * forbidden giver/receiver pairs.
  */

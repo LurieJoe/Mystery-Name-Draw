@@ -25,12 +25,12 @@ declare
   v_created jsonb;
   v_exchange_id uuid;
   v_organizer_token text;
-  v_joe uuid;
-  v_joe_token text;
-  v_evelyn uuid;
-  v_evelyn_token text;
-  v_alan uuid;
-  v_alan_token text;
+  v_marisol uuid;
+  v_marisol_token text;
+  v_rowan uuid;
+  v_rowan_token text;
+  v_theo uuid;
+  v_theo_token text;
   v_thread jsonb;
   v_pending integer;
 begin
@@ -42,70 +42,70 @@ begin
     'organizer', jsonb_build_object(
       'name', 'Dana', 'email', 'dana@example.com', 'participating', false),
     'invitees', jsonb_build_array(
-      jsonb_build_object('name', 'Joe', 'email', 'joe@example.com'),
-      jsonb_build_object('name', 'Evelyn', 'email', 'evelyn@example.com'),
-      jsonb_build_object('name', 'Theo', 'email', 'alan@example.com'))
+      jsonb_build_object('name', 'Marisol Vega', 'email', 'marisol@example.com'),
+      jsonb_build_object('name', 'Rowan Hale', 'email', 'rowan@example.com'),
+      jsonb_build_object('name', 'Theo Ilunga', 'email', 'theo@example.com'))
   ));
 
   v_exchange_id := (v_created ->> 'exchangeId')::uuid;
   v_organizer_token := v_created ->> 'organizerToken';
 
-  select (value ->> 'id')::uuid, value ->> 'token' into v_joe, v_joe_token
+  select (value ->> 'id')::uuid, value ->> 'token' into v_marisol, v_marisol_token
   from jsonb_array_elements(v_created -> 'invitees')
-  where value ->> 'email' = 'joe@example.com';
+  where value ->> 'email' = 'marisol@example.com';
 
-  select (value ->> 'id')::uuid, value ->> 'token' into v_evelyn, v_evelyn_token
+  select (value ->> 'id')::uuid, value ->> 'token' into v_rowan, v_rowan_token
   from jsonb_array_elements(v_created -> 'invitees')
-  where value ->> 'email' = 'evelyn@example.com';
+  where value ->> 'email' = 'rowan@example.com';
 
-  select (value ->> 'id')::uuid, value ->> 'token' into v_alan, v_alan_token
+  select (value ->> 'id')::uuid, value ->> 'token' into v_theo, v_theo_token
   from jsonb_array_elements(v_created -> 'invitees')
-  where value ->> 'email' = 'alan@example.com';
+  where value ->> 'email' = 'theo@example.com';
 
   -- Before the draw there is nobody to talk to.
   perform assert('no thread exists before the draw',
-    not (my_thread(v_joe_token, 'giver') ->> 'available')::boolean);
+    not (my_thread(v_marisol_token, 'giver') ->> 'available')::boolean);
 
   begin
-    perform send_message(v_joe_token, 'giver', 'Hello?');
+    perform send_message(v_marisol_token, 'giver', 'Hello?');
     perform assert('messaging before the draw is refused', false);
   exception when check_violation then
     perform assert('messaging before the draw is refused', true);
   end;
 
-  -- Evelyn writes a preference at registration. It matters that this
+  -- Rowan writes a preference at registration. It matters that this
   -- exists: the organizer is meant to see it, so a check that the
   -- organizer cannot see the conversation has to be about words that
   -- appear only in the conversation.
-  update invitees set preferences = 'Likes candles' where id = v_evelyn;
+  update invitees set preferences = 'Likes candles' where id = v_rowan;
 
-  -- Joe draws Evelyn, Evelyn draws Theo, Theo draws Joe.
+  -- Marisol draws Rowan, Rowan draws Theo, Theo draws Marisol.
   insert into assignments (exchange_id, giver_id, receiver_id)
-  values (v_exchange_id, v_joe, v_evelyn),
-         (v_exchange_id, v_evelyn, v_alan),
-         (v_exchange_id, v_alan, v_joe);
+  values (v_exchange_id, v_marisol, v_rowan),
+         (v_exchange_id, v_rowan, v_theo),
+         (v_exchange_id, v_theo, v_marisol);
   update exchanges set drawn_at = now() where id = v_exchange_id;
 
   -- Joe knows who he drew, so his end of the thread is named.
-  v_thread := my_thread(v_joe_token, 'giver');
+  v_thread := my_thread(v_marisol_token, 'giver');
   perform assert('a giver is told who they are writing to',
-    v_thread ->> 'withName' = 'Evelyn');
+    v_thread ->> 'withName' = 'Rowan Hale');
 
-  -- Evelyn does not know who drew her, and nothing here tells her.
-  v_thread := my_thread(v_evelyn_token, 'receiver');
+  -- Rowan does not know who drew them, and nothing here tells them.
+  v_thread := my_thread(v_rowan_token, 'receiver');
   perform assert('a receiver is told nothing about who drew them',
     v_thread -> 'withName' is null or v_thread ->> 'withName' is null);
   perform assert('and no identifier for them leaks into the thread',
-    v_thread::text not like '%' || v_joe::text || '%'
-    and v_thread::text not like '%Joe%');
+    v_thread::text not like '%' || v_marisol::text || '%'
+    and v_thread::text not like '%Marisol%');
 
   -- A question in each direction.
-  perform send_message(v_joe_token, 'giver',
+  perform send_message(v_marisol_token, 'giver',
     'I know you like candles. Any scent you would rather avoid?');
-  perform send_message(v_evelyn_token, 'receiver',
+  perform send_message(v_rowan_token, 'receiver',
     'Nothing with vanilla, please.');
 
-  v_thread := my_thread(v_evelyn_token, 'receiver');
+  v_thread := my_thread(v_rowan_token, 'receiver');
   perform assert('both messages are in the thread',
     jsonb_array_length(v_thread -> 'messages') = 2);
   perform assert('each message says only you or them',
@@ -127,24 +127,24 @@ begin
     ));
 
   perform assert('and a giver sees the name of the person they drew',
-    my_thread(v_joe_token, 'giver') ->> 'withLabel' = 'Evelyn'
+    my_thread(v_marisol_token, 'giver') ->> 'withLabel' = 'Rowan Hale'
     and exists (
       select 1 from jsonb_array_elements(
-        my_thread(v_joe_token, 'giver') -> 'messages')
-      where value ->> 'fromLabel' = 'Evelyn'
+        my_thread(v_marisol_token, 'giver') -> 'messages')
+      where value ->> 'fromLabel' = 'Rowan Hale'
     ));
   perform assert('the reply still names nobody',
-    v_thread::text not like '%Joe%');
+    v_thread::text not like '%Marisol%');
 
-  -- Evelyn's own two threads are different conversations.
+  -- Rowan's own two threads are different conversations.
   perform assert('a person is in two threads, with different people',
-    (my_thread(v_evelyn_token, 'giver') ->> 'withName') = 'Theo'
-    and (my_thread(v_evelyn_token, 'receiver') -> 'withName') = 'null'::jsonb);
+    (my_thread(v_rowan_token, 'giver') ->> 'withName') = 'Theo Ilunga'
+    and (my_thread(v_rowan_token, 'receiver') -> 'withName') = 'null'::jsonb);
 
   -- Theo is in neither of those conversations.
   perform assert('a third party sees none of it',
-    jsonb_array_length(my_thread(v_alan_token, 'giver') -> 'messages') = 0
-    and jsonb_array_length(my_thread(v_alan_token, 'receiver') -> 'messages') = 0);
+    jsonb_array_length(my_thread(v_theo_token, 'giver') -> 'messages') = 0
+    and jsonb_array_length(my_thread(v_theo_token, 'receiver') -> 'messages') = 0);
 
   -- The organizer is the one who must learn nothing at all.
   perform assert('the organizer view carries no message text',
@@ -169,7 +169,7 @@ begin
     exists (
       select 1 from pending_message_notifications()
       where exchange_id = v_exchange_id
-        and to_email = 'evelyn@example.com'
+        and to_email = 'rowan@example.com'
         and exchange_name = 'Book swap'
     ));
 
@@ -188,18 +188,18 @@ begin
   perform assert('and they are not notified twice', v_pending = 0);
 
   -- Reading is per end: Joe reading his thread does not mark his own.
-  perform mark_thread_read(v_evelyn_token, 'receiver');
+  perform mark_thread_read(v_rowan_token, 'receiver');
   perform assert('reading marks only what the other end wrote',
     (select count(*) from messages
-     where giver_id = v_joe and sender_role = 'giver' and read_at is not null) = 1
+     where giver_id = v_marisol and sender_role = 'giver' and read_at is not null) = 1
     and (select count(*) from messages
-     where giver_id = v_joe and sender_role = 'receiver' and read_at is not null) = 0);
+     where giver_id = v_marisol and sender_role = 'receiver' and read_at is not null) = 0);
 
   -- The organizer's one lever.
   perform set_messaging_enabled(v_organizer_token, false);
 
   begin
-    perform send_message(v_joe_token, 'giver', 'Still there?');
+    perform send_message(v_marisol_token, 'giver', 'Still there?');
     perform assert('switching messaging off stops it', false);
   exception when check_violation then
     perform assert('switching messaging off stops it', true);
@@ -208,20 +208,20 @@ begin
   -- And the page is told, so it can take the composer away rather than
   -- offering a Send button that is going to raise.
   perform assert('a thread reports that messaging is off',
-    (my_thread(v_joe_token, 'giver') ->> 'canSend')::boolean = false
-    and (my_thread(v_evelyn_token, 'receiver') ->> 'canSend')::boolean = false);
+    (my_thread(v_marisol_token, 'giver') ->> 'canSend')::boolean = false
+    and (my_thread(v_rowan_token, 'receiver') ->> 'canSend')::boolean = false);
 
   perform assert('and the conversation is still readable',
-    jsonb_array_length(my_thread(v_joe_token, 'giver') -> 'messages') = 2);
+    jsonb_array_length(my_thread(v_marisol_token, 'giver') -> 'messages') = 2);
 
   perform set_messaging_enabled(v_organizer_token, true);
 
   perform assert('and it reports it is on again',
-    (my_thread(v_joe_token, 'giver') ->> 'canSend')::boolean);
+    (my_thread(v_marisol_token, 'giver') ->> 'canSend')::boolean);
 
-  perform send_message(v_joe_token, 'giver', 'Thanks, that helps.');
+  perform send_message(v_marisol_token, 'giver', 'Thanks, that helps.');
   perform assert('and switching it back on restores it',
-    jsonb_array_length(my_thread(v_joe_token, 'giver') -> 'messages') = 3);
+    jsonb_array_length(my_thread(v_marisol_token, 'giver') -> 'messages') = 3);
 
   raise notice '';
   raise notice 'All messaging checks passed.';
