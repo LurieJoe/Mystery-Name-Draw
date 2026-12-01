@@ -1656,6 +1656,42 @@
 }
 
 /* -------------------------------------------------------------- */
+/* Taking somebody out after the draw.                            */
+/*                                                                */
+/* Sits under the row it belongs to, inside the same list grid,   */
+/* so it has to span every column rather than become a cell. It   */
+/* is a decision with other people's matches on the end of it,    */
+/* so it reads as a warning rather than as another list row.      */
+/* -------------------------------------------------------------- */
+
+.repair-panel {
+  grid-column: 1 / -1;
+
+  margin: 0 0 0.75rem;
+  padding: 1rem 1.25rem;
+
+  border: 1px solid var(--accent-border);
+  border-left: 4px solid #b45309;
+  border-radius: 10px;
+
+  background: var(--accent-bg);
+}
+
+.repair-panel p {
+  margin: 0 0 0.6rem;
+}
+
+.repair-panel p:last-of-type {
+  margin-bottom: 0.9rem;
+}
+
+.repair-panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+/* -------------------------------------------------------------- */
 /* Who is in, answered on arrival.                                */
 /*                                                                */
 /* First thing on the manage screen, which is where the           */

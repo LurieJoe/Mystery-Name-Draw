@@ -11,7 +11,9 @@ import {
   registrationClosedEmail,
   registrationReminderEmail,
   drawCompleteEmail,
+  dropoutRepairedEmail,
   invitationsSentEmail,
+  matchChangedEmail,
   rollCallEmail,
   type Email,
 } from "./templates.js";
@@ -50,6 +52,7 @@ const toParticipants: [string, Email][] = [
   ["draw reminder", drawReminderEmail({ ...personal, drawDate: "December 16" })],
   ["draw result", drawResultEmail(personal)],
   ["message waiting", messageWaitingEmail(personal)],
+  ["match changed", matchChangedEmail({ ...personal, because: "left" })],
 ];
 
 const toOrganizer: [string, Email][] = [
@@ -71,6 +74,10 @@ const toOrganizer: [string, Email][] = [
   ["draw failed", drawFailedEmail({
     organizerName: "Dana", exchangeName: "Office Secret Santa", link: MANAGE,
     reason: "The restrictions leave no valid draw.",
+  })],
+  ["dropout repaired", dropoutRepairedEmail({
+    organizerName: "Dana", exchangeName: "Office Secret Santa", link: MANAGE,
+    leftName: "Mina", giversAffected: 1,
   })],
 ];
 
@@ -108,8 +115,9 @@ check("and neither is an empty one", formatEmailDate("") === "");
   );
 
   check(
-    "and not to unpick somebody on their own",
-    email.body.includes("don't remove them")
+    "and pointed at the page that takes somebody out properly",
+    email.body.includes("take them out from")
+      && email.body.includes("closes the gap")
   );
 
   check(
@@ -271,6 +279,99 @@ check(
   drawResultEmail.length === 1 &&
     !JSON.stringify(drawResultEmail(personal)).includes("Mina")
 );
+
+/*
+ * The match-changed email has to survive being the second email
+ * somebody gets about their match. Elfster's own help pages warn
+ * that a follow-up looking like the first one is taken for a glitch
+ * and goes unread - by precisely the person who has to act on it.
+ */
+{
+  const changed = matchChangedEmail({ ...personal, because: "left" });
+  const first = drawResultEmail(personal);
+
+  check(
+    "it does not reuse the subject of the email it follows",
+    changed.subject !== first.subject
+  );
+
+  check(
+    "and does not merely echo that a match is ready",
+    !changed.subject.includes("is ready")
+      && changed.subject.includes("has changed")
+  );
+
+  check(
+    "it says outright that this is not the earlier email again",
+    changed.body.includes("isn't a repeat")
+  );
+
+  check(
+    "it withholds the new name, exactly as the first one did",
+    matchChangedEmail.length === 1
+      && !JSON.stringify(changed).includes("Mina")
+      && changed.body.includes(LINK)
+  );
+
+  check(
+    "and warns that the old conversation is gone",
+    changed.body.includes("it's gone")
+  );
+
+  const reshuffled = matchChangedEmail({ ...personal, because: "reshuffled" });
+
+  check(
+    "somebody whose own person left is told that",
+    changed.body.includes("has left")
+  );
+
+  check(
+    "and somebody moved only to close the gap is told something else",
+    !reshuffled.body.includes("The person you were buying for has left")
+      && reshuffled.body.includes("including yours")
+  );
+}
+
+/*
+ * The organizer's receipt for a repair: who left, how many moved,
+ * and nothing that adds up to a pairing.
+ */
+{
+  const one = dropoutRepairedEmail({
+    organizerName: "Dana", exchangeName: "Office Secret Santa", link: MANAGE,
+    leftName: "Mina", giversAffected: 1,
+  });
+  const two = dropoutRepairedEmail({
+    organizerName: "Dana", exchangeName: "Office Secret Santa", link: MANAGE,
+    leftName: "Mina", giversAffected: 2,
+  });
+
+  check(
+    "the organizer is told who left",
+    one.subject.includes("Mina") && one.body.includes("Mina is out of")
+  );
+
+  check(
+    "one person moving reads as one person",
+    one.body.includes("One person's match changed")
+  );
+
+  check(
+    "and two as two",
+    two.body.includes("2 people's matches changed")
+      && !two.body.includes("One person's")
+  );
+
+  check(
+    "they are reminded they still cannot see the matches",
+    one.body.includes("isn't something you can see")
+  );
+
+  check(
+    "and it carries the management link, not a personal one",
+    one.body.includes(MANAGE) && !one.body.includes("/me/")
+  );
+}
 
 console.log(
   failed === 0

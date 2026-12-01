@@ -1,8 +1,10 @@
+import { Fragment, useState } from "react";
 import {
   ORGANIZER_ID,
   INVITED,
   REGISTERED,
 } from "../../exchange/types";
+import type { RepairPreview } from "../../exchange/remote";
 import SendInvitations from "./SendInvitations";
 import { useExchangeContext } from "../../exchange/context";
 
@@ -43,7 +45,22 @@ export default function InvitationStep() {
     reminderNote,
     invitationMessage,
     addInvitee,
+    drawn,
+    previewRepair,
+    removeAfterDraw,
   } = useExchangeContext();
+
+  /*
+   * Which person the organizer is looking at taking out, and what the
+   * database said that would cost. Held here rather than in the hook
+   * because it is a question being asked on screen, not a fact about
+   * the exchange, and it should go away when they navigate off.
+   */
+  const [repair, setRepair] = useState<{
+    id: string;
+    preview: RepairPreview;
+  } | null>(null);
+  const [repairBusy, setRepairBusy] = useState<string | null>(null);
 
   return (
 
@@ -128,10 +145,8 @@ export default function InvitationStep() {
         const isOrganizer = participant.id === ORGANIZER_ID;
 
         return (
-          <div
-            key={participant.id}
-            className="invitee-row"
-          >
+          <Fragment key={participant.id}>
+          <div className="invitee-row">
             <span>{participant.name}</span>
             <span>{participant.email || "\u2014"}</span>
 
@@ -173,13 +188,48 @@ export default function InvitationStep() {
                     Edit
                   </button>
 
-                  <button
-                    type="button"
-                    className="secondary-button remove-button"
-                    onClick={() => removeInvitee(participant.id)}
-                  >
-                    Remove
-                  </button>
+                  {drawn ? (
+                    /*
+                     * After the draw this is not a list edit. Two
+                     * other people are holding the other ends of this
+                     * person's match, so the organizer is shown what
+                     * it would cost before anything moves.
+                     */
+                    <button
+                      type="button"
+                      className="secondary-button remove-button"
+                      disabled={repairBusy === participant.id}
+                      onClick={() => {
+                        setRepair(null);
+                        setRepairBusy(participant.id);
+
+                        void previewRepair(participant.id).then(
+                          (preview) => {
+                            setRepairBusy(null);
+
+                            if (preview) {
+                              setRepair({
+                                id: participant.id,
+                                preview,
+                              });
+                            }
+                          }
+                        );
+                      }}
+                    >
+                      {repairBusy === participant.id
+                        ? "Checking\u2026"
+                        : "Take out of draw"}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="secondary-button remove-button"
+                      onClick={() => removeInvitee(participant.id)}
+                    >
+                      Remove
+                    </button>
+                  )}
                 </>
               )}
             </div>
@@ -215,6 +265,106 @@ export default function InvitationStep() {
               </button>
             </div>
           </div>
+
+          {repair?.id === participant.id && (
+            <div className="repair-panel" role="status">
+              {repair.preview.possible ? (
+                <>
+                  <p>
+                    <strong>
+                      Take {repair.preview.name} out of the draw?
+                    </strong>
+                  </p>
+
+                  {repair.preview.tier === "splice" ? (
+                    <p>
+                      One other person's match changes: whoever was
+                      buying for {repair.preview.name} takes over the
+                      person {repair.preview.name} had. Everybody
+                      else stays exactly as they are.
+                    </p>
+                  ) : (
+                    <p>
+                      Two other people's matches change.{" "}
+                      {repair.preview.name}'s match can't simply be
+                      passed along, so one more pairing has to move to
+                      close the gap.
+                    </p>
+                  )}
+
+                  <p className="helper-text">
+                    Everyone affected gets an email telling them to
+                    check their page again. You won't be told which
+                    matches moved - you couldn't see them before and
+                    this doesn't change that. {repair.preview.name}'s
+                    page stops opening, and the wishlist they wrote is
+                    deleted.
+                  </p>
+
+                  <div className="repair-panel-actions">
+                    <button
+                      type="button"
+                      className="primary-button"
+                      disabled={repairBusy === participant.id}
+                      onClick={() => {
+                        setRepairBusy(participant.id);
+
+                        void removeAfterDraw(participant.id).then(
+                          () => {
+                            setRepairBusy(null);
+                            setRepair(null);
+                          }
+                        );
+                      }}
+                    >
+                      {repairBusy === participant.id
+                        ? "Taking them out\u2026"
+                        : `Take ${repair.preview.name} out`}
+                    </button>
+
+                    <button
+                      type="button"
+                      className="secondary-button"
+                      onClick={() => setRepair(null)}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p>
+                    <strong>
+                      {repair.preview.name} can't be taken out.
+                    </strong>
+                  </p>
+
+                  <p>
+                    {repair.preview.reason === "too-small"
+                      ? "There aren't enough people left for the draw to close back up around them."
+                      : repair.preview.reason === "not-in-draw"
+                      ? "They aren't in the draw, so there's nothing to repair. If they never registered, there's nothing to take them out of."
+                      : "Every match that could close the gap is one somebody has ruled out. Clearing a restriction would open it up - or the exchange can be drawn again from scratch."}
+                  </p>
+
+                  <p className="helper-text">
+                    Nothing has changed, and nobody has been emailed.
+                  </p>
+
+                  <div className="repair-panel-actions">
+                    <button
+                      type="button"
+                      className="secondary-button"
+                      onClick={() => setRepair(null)}
+                    >
+                      Close
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+          </Fragment>
         );
       })}
     {restrictionEditorId !== null && (

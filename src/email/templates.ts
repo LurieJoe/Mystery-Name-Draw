@@ -383,10 +383,111 @@ export function drawCompleteEmail(details: {
         `Your management page:`,
         details.link,
         ``,
-        `If somebody can't take part after all, don't remove them ` +
-          `yourself - there's a person shopping for them and a ` +
-          `person they're shopping for, and unpicking one breaks the ` +
-          `other. Get in touch and we'll sort it out properly.`,
+        `If somebody can't take part after all, take them out from ` +
+          `your management page rather than having people swap ` +
+          `between themselves. There's a person shopping for them ` +
+          `and a person they're shopping for, and the page closes ` +
+          `the gap around both - or tells you plainly when it can't.`,
+        ``,
+        MANAGEMENT_LINK_WARNING,
+      ],
+      ORGANIZER_SIGNOFF
+    ),
+  };
+}
+
+/**
+ * Your match changed, after you were already told your match.
+ *
+ * The hardest email in the app to get read. Everybody has already
+ * had "your match is ready", and a second email about matches days
+ * later reads as a duplicate or a glitch - so it gets skimmed by
+ * exactly the person who has to act on it. Hence a subject that
+ * announces a change and deliberately does not rhyme with the first
+ * one, and a line inside saying this is not a repeat.
+ *
+ * No name in it, for the same reason drawResultEmail carries none.
+ */
+export function matchChangedEmail(
+  details: Personal & { because: "left" | "reshuffled" }
+): Email {
+  const why =
+    details.because === "left"
+      ? `The person you were buying for has left ${details.exchangeName}, ` +
+        `so you've been given somebody else instead.`
+      : `Somebody has left ${details.exchangeName}, and closing the gap ` +
+        `meant moving a couple of matches around - including yours.`;
+
+  return {
+    subject: `Important: your match for ${details.exchangeName} has changed`,
+    body: compose(
+      [
+        `Hi ${details.name},`,
+        ``,
+        why,
+        ``,
+        `Please open your page and check who you're buying for now:`,
+        details.link,
+        ``,
+        `Worth doing even if you think you know - this isn't a repeat ` +
+          `of the earlier email, and the name really has changed.`,
+        ``,
+        `The name isn't in this email, for the same reason it wasn't ` +
+          `in the first one.`,
+        ``,
+        `If you'd written anything in your old conversation, it's ` +
+          `gone. The thread belonged to the match that ended, and ` +
+          `keeping it would have shown one person's words to another.`,
+        ``,
+        PERSONAL_LINK_WARNING,
+      ],
+      PARTICIPANT_SIGNOFF,
+      "Sorry for the shuffle."
+    ),
+  };
+}
+
+/**
+ * Somebody left and the draw was closed up again, to the organizer.
+ *
+ * In the same terms they confirmed it in: who left, and how many
+ * people had to move. Never which people, and never what they moved
+ * to. The organizer could not see the pairings before somebody
+ * dropped out and this is not the email that changes that.
+ */
+export function dropoutRepairedEmail(details: {
+  organizerName: string;
+  exchangeName: string;
+  link: string;
+  leftName: string;
+  giversAffected: number;
+}): Email {
+  const moved =
+    details.giversAffected === 1
+      ? `One person's match changed as a result, and they've been ` +
+        `emailed about it.`
+      : `${details.giversAffected} people's matches changed as a ` +
+        `result, and they've each been emailed about it.`;
+
+  return {
+    subject: `${details.exchangeName}: ${details.leftName} is out, and the draw is closed up`,
+    body: compose(
+      [
+        `Hi ${details.organizerName},`,
+        ``,
+        `${details.leftName} is out of ${details.exchangeName}, and ` +
+          `the draw has been closed back up around them. Everybody ` +
+          `still has exactly one person to buy for, and one person ` +
+          `buying for them.`,
+        ``,
+        moved,
+        ``,
+        `Which matches moved isn't something you can see, the same ` +
+          `as before. ${details.leftName}'s page no longer opens, ` +
+          `and the wishlist they'd written is gone.`,
+        ``,
+        `Your management page:`,
+        details.link,
         ``,
         MANAGEMENT_LINK_WARNING,
       ],

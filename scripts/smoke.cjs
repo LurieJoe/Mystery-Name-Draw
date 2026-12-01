@@ -497,6 +497,60 @@ check(
   ["Email 3 people", "Invitation List"]
 );
 
+// Before and after the draw, the same row offers different buttons.
+// "Remove" deletes the row, which the database refuses once a draw
+// exists, because two other people are holding the other ends of
+// that person's match. Getting this branch wrong puts a button on
+// screen that either breaks a draw or just fails.
+check(
+  "before the draw, somebody is simply removed",
+  () =>
+    renderToStaticMarkup(
+      React.createElement(Harness, {
+        step: 4,
+        Component: InvitationStep,
+        extra: {
+          roster: [
+            { id: "a", name: "Rowan Hale", email: "rowan@example.com",
+              status: "Registered" },
+          ],
+          restrictionCountFor: () => 0,
+          drawn: false,
+        },
+      })
+    ),
+  ["Remove"],
+  ["Take out of draw"]
+);
+
+check(
+  "after the draw, removing somebody becomes a repair instead",
+  () =>
+    renderToStaticMarkup(
+      React.createElement(Harness, {
+        step: 4,
+        Component: InvitationStep,
+        extra: {
+          roster: [
+            { id: "a", name: "Rowan Hale", email: "rowan@example.com",
+              status: "Registered" },
+          ],
+          restrictionCountFor: () => 0,
+          drawn: true,
+          previewRepair: async () => ({
+            name: "Rowan Hale", possible: true,
+            tier: "splice", giversAffected: 1,
+          }),
+          removeAfterDraw: async () => ({
+            removed: "Rowan Hale", tier: "splice", giversAffected: 1,
+          }),
+        },
+      })
+    ),
+  ["Take out of draw"],
+  [">Remove<"]
+);
+
 check(
   "a participant's own restriction is shown, but not as the organizer's to undo",
   () =>

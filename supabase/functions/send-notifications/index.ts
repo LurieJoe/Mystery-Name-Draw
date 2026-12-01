@@ -13,6 +13,7 @@
  */
 
 import {
+  dropoutRepairedEmail,
   drawFailedEmail,
   drawReminderEmail,
   drawResultEmail,
@@ -20,6 +21,7 @@ import {
   invitationEmail,
   drawCompleteEmail,
   invitationsSentEmail,
+  matchChangedEmail,
   messageWaitingEmail,
   registrationClosedEmail,
   registrationReminderEmail,
@@ -178,6 +180,24 @@ function render(row: Claimed): Email | null {
         registered: numberFrom(row.context, "registered"),
         invited: numberFrom(row.context, "invited"),
         drawDate,
+      });
+
+    case "match_changed":
+      return matchChangedEmail({
+        ...personal,
+        // Anything but the two we write means somebody changed the
+        // repair and not this, and "left" is the claim that could be
+        // untrue, so an unknown value reads as the vaguer one.
+        because: row.context.because === "left" ? "left" : "reshuffled",
+      });
+
+    case "dropout_repaired":
+      return dropoutRepairedEmail({
+        organizerName: row.organizerName,
+        exchangeName: row.exchangeName,
+        link,
+        leftName: String(row.context.leftName ?? "Somebody"),
+        giversAffected: numberFrom(row.context, "giversAffected"),
       });
 
     case "draw_failed":

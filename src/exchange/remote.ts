@@ -216,6 +216,14 @@ export type RestoredExchange = {
   organizerInviteeId: string | null;
   /** The database's answer, which is the one that decides who may join. */
   registrationOpen: boolean;
+  /**
+   * Whether the draw has run. Not the same question as whether the
+   * draw date has passed, and not answerable from registrationOpen
+   * either: that closes for three different reasons and this is only
+   * one of them. Taking somebody out means something different on
+   * each side of it.
+   */
+  drawn: boolean;
   /** Whether the two ends of an assignment may write to each other. */
   messagingEnabled: boolean;
 };
@@ -302,6 +310,7 @@ export function fromOrganizerView(
     organizerInviteeId,
 
     registrationOpen: bool(view.registrationOpen, true),
+    drawn: exchange.drawn_at != null,
     messagingEnabled: bool(exchange.messaging_enabled, true),
   };
 }
@@ -315,6 +324,43 @@ function asLocalId(id: string, organizerInviteeId: string | null) {
   return organizerInviteeId && id === organizerInviteeId
     ? ORGANIZER_ID
     : id;
+}
+
+/**
+ * What taking somebody out after the draw would cost, before doing it.
+ *
+ * A shape and a count. The names of the people whose matches would
+ * move are deliberately not in the answer: the organizer has never
+ * been able to see who drew whom, and this screen does not change
+ * that.
+ */
+export async function previewRepairRemotely(
+  organizerToken: string,
+  inviteeId: string
+): Promise<RepairPreview> {
+  return rpc<RepairPreview>("repair_preview", {
+    p_organizer_token: organizerToken,
+    p_invitee_id: inviteeId,
+  });
+}
+
+export type RepairPreview = {
+  /** Their name, which the organizer already knows. */
+  name: string;
+  possible: boolean;
+  tier?: "splice" | "rotation" | null;
+  giversAffected: number;
+  reason?: "not-in-draw" | "too-small" | "restricted" | null;
+};
+
+export async function removeAfterDrawRemotely(
+  organizerToken: string,
+  inviteeId: string
+): Promise<{ removed: string; tier: string; giversAffected: number }> {
+  return rpc("remove_after_draw", {
+    p_organizer_token: organizerToken,
+    p_invitee_id: inviteeId,
+  });
 }
 
 export async function setOpenJoinRemotely(

@@ -20,13 +20,15 @@ import {
 } from "./restrictionNotices";
 import { routeUrl } from "../router";
 import { hasDatabase } from "../api/config";
-import type { InvitationCounts } from "./remote";
+import type { InvitationCounts, RepairPreview } from "./remote";
 import {
   addInviteeRemotely,
   clearOrganizerRestrictionRemotely,
   createExchangeRemotely,
   invitationCountsRemotely,
   regenerateEventCodeRemotely,
+  previewRepairRemotely,
+  removeAfterDrawRemotely,
   removeInviteeRemotely,
   sendInvitationsRemotely,
   setOrganizerRestrictionRemotely,
@@ -93,6 +95,14 @@ const [currency, setCurrency] = useState("USD");
   const [giftBudgetNote, setGiftBudgetNote] = useState("");
 const [eventCode, setEventCode] = useState("");
 const [registrationOpen, setRegistrationOpen] = useState(true);
+
+  /*
+   * Whether the draw has actually run, as the database says rather
+   * than as the calendar suggests. Taking somebody out before it is
+   * a list edit; after it there are two other people holding the
+   * other ends of their match, and it needs a repair.
+   */
+  const [drawn, setDrawn] = useState(false);
 
   // On by default, as the column is. The organizer can switch it off
   // for the whole exchange, which is blunt on purpose: a per-person
@@ -763,6 +773,65 @@ const [inviteEmail, setInviteEmail] = useState("");
     }
   };
 
+  /*
+   * What taking somebody out after the draw would do, before it is
+   * done. Asked of the database rather than worked out here: the app
+   * does not hold the assignments and should not learn them on the
+   * way to answering this.
+   */
+  const previewRepair = async (
+    inviteeId: string
+  ): Promise<RepairPreview | null> => {
+    if (!hasDatabase || !organizerToken) return null;
+
+    const rowId = asRowId(inviteeId, organizerInviteeId);
+
+    if (!rowId) return null;
+
+    try {
+      return await previewRepairRemotely(organizerToken, rowId);
+    } catch (error: unknown) {
+      setSaveError(
+        error instanceof Error
+          ? error.message
+          : "Couldn't work out what taking them out would do."
+      );
+
+      return null;
+    }
+  };
+
+  /*
+   * And doing it. No optimistic removal here, unlike removeInvitee:
+   * this rewrites other people's matches and sends email, so the
+   * screen waits to be told it worked and then reloads from the
+   * database rather than guessing at the result.
+   */
+  const removeAfterDraw = async (inviteeId: string) => {
+    if (!hasDatabase || !organizerToken) return null;
+
+    const rowId = asRowId(inviteeId, organizerInviteeId);
+
+    if (!rowId) return null;
+
+    try {
+      const result = await removeAfterDrawRemotely(organizerToken, rowId);
+
+      await restoreExchange(organizerToken);
+      await refreshInvitationCounts();
+
+      return result;
+    } catch (error: unknown) {
+      setSaveError(
+        error instanceof Error
+          ? error.message
+          : "They couldn't be taken out of the draw just now."
+      );
+
+      return null;
+    }
+  };
+
   const removeInvitee = (inviteeId: string) => {
     const previousList = invitees;
     const previousRestrictionList = restrictions;
@@ -1389,6 +1458,7 @@ const [inviteEmail, setInviteEmail] = useState("");
       // had passed left the database saying closed and this screen
       // saying open.
       setRegistrationOpen(restored.registrationOpen);
+      setDrawn(restored.drawn);
       setMessagingEnabled(restored.messagingEnabled);
       setRestrictions(
         restored.restrictions.map((restriction) => ({
@@ -1702,6 +1772,9 @@ const addInvitee = async () => {
     describePairing,
     removePairing,
     removeInvitee,
+    drawn,
+    previewRepair,
+    removeAfterDraw,
     invitationCounts,
     messagingEnabled,
     changeMessagingEnabled,
