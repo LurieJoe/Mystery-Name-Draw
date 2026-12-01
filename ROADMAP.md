@@ -270,14 +270,31 @@ Small, and each has a known cause.
 
 ---
 
-# Next — Somebody drops out after the draw
+# Done — Somebody drops out after the draw
 
-Bigger than the rest of v1.1, and written out because the design is
-the hard part rather than the code.
+Built on 1 December 2026, in `0027_dropout_repair.sql`. The design
+notes below are kept because they are the reasoning, not a plan:
+every decision here is now load-bearing in code, and the measurement
+in "Why the plain splice is not enough" is the thing most likely to
+be mistaken for a bug by somebody reading it cold.
 
-## Where it stands
+**Organizer screen:** on the invitation list, Remove becomes "Take
+out of draw" once the draw has run. It shows a shape and a count,
+asks for confirmation, then recomputes the plan server-side rather
+than trusting what the browser was shown.
 
-Nobody can leave after the draw, and nobody can be removed.
+**Two things the notes below did not anticipate.** Every rewired
+thread is emptied first: `messages` hangs off
+`(exchange_id, giver_id)`, which a rewire leaves alone, so B's
+conversation with the leaver would otherwise surface inside the
+thread B now shares with somebody else, with the leaver's half
+labelled as that person's own words. And `drawCompleteEmail` used to
+tell organizers not to remove anybody and to get in touch instead;
+that advice became false and now points at the page.
+
+## Where it stood
+
+Nobody could leave after the draw, and nobody could be removed.
 `withdraw_registration` refuses and points the person at the
 organizer; `remove_invitee` refuses as well. So the app's answer to a
 dropout today is that people sort it out between themselves, and the
@@ -353,17 +370,11 @@ in the help text.
    inventing something. A small exchange with many restrictions can
    genuinely have no repair.
 
-## An alternative worth weighing
+## The single-ring alternative, decided against
 
-Make the draw produce a **single ring** rather than any valid
-matching. Mutual pairs then cannot exist, tier 2 is never needed for
-structural reasons, and the splice is always valid.
-
-Against it: a single ring is a slightly less random-feeling result,
-and it means changing an algorithm that currently works, is well
-tested, and has run a real exchange. Restrictions could still force
-tier 2 regardless. Worth doing only if the repair logic turns out to
-be the more expensive half.
+Weighed and dropped. See "Decided, Not Deferred" below for the
+reasoning, which is short: mutual pairs are what a random draw looks
+like, and the repair already handles them.
 
 ## Shape
 
@@ -403,6 +414,29 @@ Recorded so they aren't reopened by accident.
 - A participant's own restrictions are shown to the organizer but can't be undone by them.
 - Quick Draw's two similar purpose cards stay as they are.
 - No phone number is stored until SMS is real.
+- **The draw stays a bipartite matching, not a single ring, and
+  mutual pairs are allowed to happen.** Forcing one closed chain
+  through everybody would make two people buying for each other
+  structurally impossible, which is tempting because that is the case
+  the simple splice cannot repair. It is the wrong trade twice over.
+  A uniformly random permutation has an expected 0.5 mutual pairs
+  whatever the size of the group — the chance any given pair is
+  mutual falls at the same rate the number of pairs grows — and
+  2,000 runs of the real `findAssignment` measured 0.51. The draw is
+  already behaving like a genuinely random one, so excluding mutual
+  pairs would be deliberately biasing it away from random and
+  calling that a fix. Second, it would not even retire the
+  three-way rotation: a restriction blocks the splice just as
+  readily as a mutual pair does, and no ring structure prevents
+  that. So it would mean rewriting a well-tested algorithm that has
+  run a real exchange, to make the draw less random, and keeping the
+  rotation code anyway.
+
+  If this is ever reopened, the cheap version is not a ring: keep the
+  matching, reject a result containing a mutual pair, and draw again.
+  About 1.7 attempts on average, and it needs a cap, because with
+  enough restrictions every valid assignment may contain one — and
+  with two people it is the only possibility there is.
 
 ---
 
