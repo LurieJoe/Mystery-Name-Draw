@@ -26,6 +26,9 @@ export default function RegisterPage({
     state,
     assignment,
     threads,
+    giver,
+    allowReveal,
+    requestReveal,
     busy,
     error,
     retry,
@@ -60,6 +63,9 @@ export default function RegisterPage({
             view={state.view}
             assignment={assignment}
             threads={threads}
+            giver={giver}
+            onAllowReveal={allowReveal}
+            onRequestReveal={requestReveal}
             busy={busy}
             error={error}
             onSave={save}

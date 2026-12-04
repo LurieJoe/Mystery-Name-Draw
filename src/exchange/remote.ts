@@ -19,9 +19,12 @@ export type CreatePayload = {
   noGiftLimit: boolean;
   registrationDeadline: string;
   drawDate: string;
+  /** Empty when the exchange has no distinct event. */
+  eventDate: string | null;
   timeZone: string;
   remindBeforeRegistrationDeadline: boolean;
   remindBeforeDrawDate: boolean;
+  remindBeforeEventDate: boolean;
   organizer: { name: string; email: string; participating: boolean };
   invitees: { name: string; email: string }[];
 };
@@ -54,6 +57,7 @@ export function toCreatePayload(
   snapshot: {
     eventName: string;
     drawDate: string;
+    eventDate: string;
     registrationDeadline: string;
     giftBudget: string;
     giftBudgetNote: string;
@@ -61,6 +65,7 @@ export function toCreatePayload(
     noGiftLimit: boolean;
     remindBeforeRegistrationDeadline: boolean;
     remindBeforeDrawDate: boolean;
+    remindBeforeEventDate: boolean;
     organizer: { name: string; email: string; participating: boolean };
     invitees: { name: string; email: string }[];
   },
@@ -74,10 +79,13 @@ export function toCreatePayload(
     noGiftLimit: snapshot.noGiftLimit,
     registrationDeadline: snapshot.registrationDeadline,
     drawDate: snapshot.drawDate,
+    // An empty box is no event rather than a bad date.
+    eventDate: snapshot.eventDate || null,
     timeZone,
     remindBeforeRegistrationDeadline:
       snapshot.remindBeforeRegistrationDeadline,
     remindBeforeDrawDate: snapshot.remindBeforeDrawDate,
+    remindBeforeEventDate: snapshot.remindBeforeEventDate,
     organizer: {
       name: snapshot.organizer.name.trim(),
       email: snapshot.organizer.email.trim(),
@@ -191,6 +199,7 @@ export type RestoredExchange = {
   noGiftLimit: boolean;
   registrationDeadline: string;
   drawDate: string;
+  eventDate: string;
   allowOpenJoin: boolean;
   remindBeforeRegistrationDeadline: boolean;
   remindBeforeDrawDate: boolean;
@@ -216,6 +225,7 @@ export type RestoredExchange = {
   organizerInviteeId: string | null;
   /** The database's answer, which is the one that decides who may join. */
   registrationOpen: boolean;
+  remindBeforeEventDate: boolean;
   /**
    * Whether the draw has run. Not the same question as whether the
    * draw date has passed, and not answerable from registrationOpen
@@ -259,6 +269,7 @@ export function fromOrganizerView(
     noGiftLimit: bool(exchange.no_gift_limit, false),
     registrationDeadline: isoDate(exchange.registration_deadline),
     drawDate: isoDate(exchange.draw_date),
+    eventDate: isoDate(exchange.event_date),
     allowOpenJoin: bool(exchange.allow_open_join, true),
     remindBeforeRegistrationDeadline: bool(
       exchange.remind_before_registration_deadline,
@@ -310,6 +321,7 @@ export function fromOrganizerView(
     organizerInviteeId,
 
     registrationOpen: bool(view.registrationOpen, true),
+    remindBeforeEventDate: bool(exchange.remind_before_event_date, false),
     drawn: exchange.drawn_at != null,
     messagingEnabled: bool(exchange.messaging_enabled, true),
   };
@@ -334,6 +346,22 @@ function asLocalId(id: string, organizerInviteeId: string | null) {
  * been able to see who drew whom, and this screen does not change
  * that.
  */
+/**
+ * The event date, on an exchange that may already have drawn.
+ *
+ * update_exchange refuses everything post-draw, which is right for
+ * the dates the draw was made from. This one is not one of those.
+ */
+export async function setEventDateRemotely(
+  organizerToken: string,
+  eventDate: string | null
+): Promise<{ eventDate: string | null }> {
+  return rpc("set_event_date", {
+    p_organizer_token: organizerToken,
+    p_event_date: eventDate,
+  });
+}
+
 export async function previewRepairRemotely(
   organizerToken: string,
   inviteeId: string

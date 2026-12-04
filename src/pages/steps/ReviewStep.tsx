@@ -10,6 +10,7 @@ export default function ReviewStep() {
     setEmailSubject,
     registrationDeadline,
     drawDate,
+    eventDate,
     formatDate,
     organizerParticipant,
     giftBudgetLabel,
@@ -55,6 +56,18 @@ export default function ReviewStep() {
           {formatDate(drawDate)}
         </div>
       </div>
+
+      {eventDate && (
+        <div className="review-card">
+          <div className="review-label">
+            Exchange Date
+          </div>
+
+          <div className="review-value">
+            {formatDate(eventDate)}
+          </div>
+        </div>
+      )}
 
       <div className="review-card">
         <div className="review-label">

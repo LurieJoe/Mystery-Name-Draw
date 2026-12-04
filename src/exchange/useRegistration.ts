@@ -20,8 +20,11 @@ import {
   clearRestrictionRemotely,
   fetchAssignment,
   fetchRegistration,
+  allowRevealRemotely,
+  fetchGiver,
   fetchThread,
   markThreadRead,
+  requestRevealRemotely,
   sendMessageRemotely,
   forgetInvitee,
   joinExchange,
@@ -37,6 +40,7 @@ import type {
   Assignment,
   ExchangePreview,
   RegistrationView,
+  Giver,
   Thread,
   ThreadRole,
 } from "./registration.js";
@@ -106,6 +110,13 @@ export function useRegistration(eventCode: string) {
   const [threads, setThreads] = useState<
     Partial<Record<ThreadRole, Thread>>
   >({});
+
+  /*
+   * Who bought for them, once that person has agreed to be named.
+   * Fetched on the same terms as the assignment: only after a draw,
+   * because before one there is nobody to name.
+   */
+  const [giver, setGiver] = useState<Giver | null>(null);
 
   const state: RegistrationState =
     !hasDatabase
@@ -197,6 +208,29 @@ export function useRegistration(eventCode: string) {
       .catch(() => {
         // The page is still useful without it, and the email the
         // person followed to get here says what it was for.
+      });
+
+    return () => {
+      alive = false;
+    };
+  }, [drawn, eventCode]);
+
+  useEffect(() => {
+    if (!drawn) return;
+
+    const token = rememberedInvitee(eventCode);
+
+    if (!token) return;
+
+    let alive = true;
+
+    void fetchGiver(token)
+      .then((result) => {
+        if (alive) setGiver(result);
+      })
+      .catch(() => {
+        // The rest of the page is unaffected, and the one thing this
+        // would have said is a thing they may well already know.
       });
 
     return () => {
@@ -342,6 +376,69 @@ export function useRegistration(eventCode: string) {
    * a notification goes out later, not what is on screen, and a
    * failure should not interrupt somebody who is reading.
    */
+  /*
+   * The giver agreeing. Re-reads rather than assuming: the answer
+   * decides whether somebody else's name appears on a page, which is
+   * not a thing to show optimistically and correct afterwards.
+   */
+  const allowReveal = useCallback(async () => {
+    const token = rememberedInvitee(eventCode);
+
+    if (!token) return;
+
+    setBusy(true);
+
+    try {
+      await allowRevealRemotely(token);
+      setGiver(await fetchGiver(token));
+      setThreads({});
+    } catch (problem: unknown) {
+      setError(
+        problem instanceof Error
+          ? problem.message
+          : "That couldn't be saved just now."
+      );
+    } finally {
+      setBusy(false);
+    }
+  }, [eventCode]);
+
+  /*
+   * The receiver asking. The screen remembers the ask from what this
+   * returns rather than re-reading it, because somebody who has
+   * stopped the nudges never gets a notification row, and a page that
+   * read the state back would offer the button again forever.
+   */
+  const requestReveal = useCallback(async () => {
+    const token = rememberedInvitee(eventCode);
+
+    if (!token) return;
+
+    setBusy(true);
+
+    try {
+      const result = await requestRevealRemotely(token);
+
+      setGiver((previous) =>
+        previous
+          ? { ...previous, asked: true, revealed: result.revealed }
+          : previous
+      );
+
+      if (result.revealed) {
+        setGiver(await fetchGiver(token));
+      }
+    } catch (problem: unknown) {
+      setError(
+        problem instanceof Error
+          ? problem.message
+          : "That couldn't be sent just now."
+      );
+    } finally {
+      setBusy(false);
+    }
+  }, [eventCode]);
+
   const readThread = useCallback(
     (as: ThreadRole) => {
       const token = rememberedInvitee(eventCode);
@@ -385,6 +482,9 @@ export function useRegistration(eventCode: string) {
     toggleRestriction,
     setReminders,
     threads,
+    giver,
+    allowReveal,
+    requestReveal,
     sendMessage,
     readThread,
     withdraw,

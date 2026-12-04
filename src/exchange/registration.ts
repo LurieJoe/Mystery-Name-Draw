@@ -29,6 +29,8 @@ export type ExchangePreview = {
   noGiftLimit: boolean;
   registrationDeadline: string;
   drawDate: string;
+  /** Null on an exchange with no distinct event, which is most of them. */
+  eventDate?: string | null;
   organizerName: string;
   registrationOpen: boolean;
   /** False when the organizer limited it to the addresses they listed. */
@@ -58,6 +60,7 @@ export type RegistrationView = {
     noGiftLimit: boolean;
     registrationDeadline: string;
     drawDate: string;
+    eventDate?: string | null;
     organizerName: string;
     drawn: boolean;
   };
@@ -172,7 +175,51 @@ export type Assignment = {
   name: string | null;
   wishlist?: string | null;
   preferences?: string | null;
+  /**
+   * Whether you have told this person it was you. Absent on a
+   * database that predates 0030, and read as false there, so the
+   * button simply offers itself rather than breaking.
+   */
+  revealed?: boolean;
 };
+
+/**
+ * Who bought for you, if they have agreed to be named.
+ *
+ * Before they agree there is no name and no id in this at all. A page
+ * that holds the name and merely declines to draw it has already
+ * handed it over, so the decision is made in the database and the
+ * answer arrives with nothing in it to leak.
+ */
+export type Giver = {
+  revealed: boolean;
+  name?: string | null;
+  /** False once they have agreed, and before anybody has drawn you. */
+  canAsk: boolean;
+  /** Whether they have been asked - by you, or on everybody's behalf. */
+  asked: boolean;
+};
+
+export async function fetchGiver(inviteeToken: string): Promise<Giver> {
+  return rpc<Giver>("my_giver", { p_invitee_token: inviteeToken });
+}
+
+/** The giver agreeing to be named to the person they bought for. */
+export async function allowRevealRemotely(
+  inviteeToken: string
+): Promise<{ revealed: boolean }> {
+  return rpc("allow_reveal", { p_invitee_token: inviteeToken });
+}
+
+/**
+ * The receiver asking. They never learn who they asked, and the email
+ * it sends promises the giver that this was never reported back.
+ */
+export async function requestRevealRemotely(
+  inviteeToken: string
+): Promise<{ asked: boolean; revealed: boolean }> {
+  return rpc("request_reveal", { p_invitee_token: inviteeToken });
+}
 
 export async function fetchAssignment(
   inviteeToken: string

@@ -233,6 +233,26 @@
 
 /* The one thing somebody opened the page for, so it comes before
    their own wishlist rather than after it. */
+/*
+ * Who bought for you, which is the other direction from .assignment
+ * and reads as the quieter of the two: the name here arrives because
+ * somebody chose to give it, so the panel does not shout.
+ */
+.reveal {
+  margin: 0 0 2.5rem;
+  padding: 1.5rem 1.75rem;
+
+  border: 1px solid #e5e7eb;
+  border-left: 4px solid #0d9488;
+  border-radius: 14px;
+
+  background: #f0fdfa;
+}
+
+.reveal h2 {
+  margin-top: 0;
+}
+
 .assignment {
   margin: 0 0 2.5rem;
   padding: 1.5rem 1.75rem;

@@ -514,3 +514,49 @@ begin
   );
 end;
 $$;
+
+
+-- --------------------------------------------------------------------
+-- And the giver has to be able to see whether they already said yes
+--
+-- my_giver answers "who bought for me". This is the other side of the
+-- same page: "have I told the person I bought for that it was me".
+-- Without it the button has no state, and a giver who agreed, closed
+-- the tab, and came back would be asked all over again as though
+-- nothing had happened.
+-- --------------------------------------------------------------------
+
+create or replace function my_assignment(p_invitee_token text)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_invitee_id uuid := invitee_for_token(p_invitee_token);
+begin
+  if v_invitee_id is null then
+    raise exception 'No invitation for that link' using errcode = 'no_data_found';
+  end if;
+
+  return coalesce((
+    select jsonb_build_object(
+      'name', receiver.name,
+      'wishlist', receiver.wishlist,
+      'preferences', receiver.preferences,
+      -- Matched against this pairing, like every other read of this
+      -- table, so a repair's rewire puts the button back.
+      'revealed', exists (
+        select 1 from reveals r
+        where r.exchange_id = a.exchange_id
+          and r.giver_id = a.giver_id
+          and r.receiver_id = a.receiver_id
+      )
+    )
+    from assignments a
+    join invitees receiver on receiver.id = a.receiver_id
+    where a.giver_id = v_invitee_id
+  ), jsonb_build_object('name', null));
+end;
+$$;

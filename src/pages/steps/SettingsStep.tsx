@@ -31,6 +31,10 @@ export default function SettingsStep() {
     setRemindBeforeRegistrationDeadline,
     remindBeforeDrawDate,
     setRemindBeforeDrawDate,
+    eventDate,
+    setEventDate,
+    remindBeforeEventDate,
+    setRemindBeforeEventDate,
     registrationDateValid,
     registrationDeadlineInPast,
     formValid,
@@ -296,6 +300,41 @@ export default function SettingsStep() {
       <p className="helper-text">
         Leave both unchecked to send no reminders.
       </p>
+
+      {/*
+        * The third date, and the only optional one. Its own block
+        * rather than a third box in the date row, because most
+        * exchanges have no distinct event and the two above are the
+        * ones that have to be filled in.
+        */}
+      <label>
+        Exchange Date
+        <input
+          type="date"
+          value={eventDate}
+          min={drawDate || undefined}
+          onChange={(e) => setEventDate(e.target.value)}
+        />
+      </label>
+
+      <p className="helper-text">
+        When the gifts actually change hands - the party, the call, or
+        the day the parcels should have landed. Optional, and only
+        worth filling in if it isn't the draw date itself. It's also
+        what lets someone ask who bought for them afterward, which
+        matters most when nobody was in the same room.
+      </p>
+
+      {eventDate && (
+        <label className="checkbox-inline">
+          <input
+            type="checkbox"
+            checked={remindBeforeEventDate}
+            onChange={(e) => setRemindBeforeEventDate(e.target.checked)}
+          />
+          Remind participants to buy their gift before the exchange date
+        </label>
+      )}
 
       <hr />
 

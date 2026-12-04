@@ -6,6 +6,7 @@ import { formatDate, giftBudgetLabel } from "../exchange/format";
 import type { RestrictionDirection } from "../exchange/types";
 import type {
   Assignment,
+  Giver,
   RegistrationView,
   Thread,
   ThreadRole,
@@ -34,6 +35,9 @@ const PREFERENCES_PLACEHOLDER =
 export default function RegisteredView({
   view,
   assignment,
+  giver,
+  onAllowReveal,
+  onRequestReveal,
   threads,
   busy,
   error,
@@ -46,6 +50,9 @@ export default function RegisteredView({
 }: {
   view: RegistrationView;
   assignment?: Assignment | null;
+  giver?: Giver | null;
+  onAllowReveal?: () => void;
+  onRequestReveal?: () => void;
   threads?: Partial<Record<ThreadRole, Thread>>;
   busy?: boolean;
   error?: string | null;
@@ -226,10 +233,41 @@ export default function RegisteredView({
                 </>
               )}
 
-              <p className="helper-text">
-                They don't know it's you, and there's no way for them
-                to find out.
-              </p>
+              {/*
+                * This used to promise there was no way for them to
+                * find out. There is one now, and it is this button -
+                * which is the point: the only route runs through the
+                * person whose secret it is.
+                */}
+              {assignment.revealed ? (
+                <p className="helper-text">
+                  {assignment.name} has been told it was you, so they
+                  can thank you properly.
+                </p>
+              ) : (
+                <>
+                  <p className="helper-text">
+                    They don't know it's you, and the only way they
+                    ever will is if you decide to tell them.
+                  </p>
+
+                  <button
+                    type="button"
+                    className="secondary-button"
+                    disabled={busy}
+                    onClick={() => onAllowReveal?.()}
+                  >
+                    Let {assignment.name} know it was me
+                  </button>
+
+                  <p className="helper-text">
+                    Worth doing once they've opened it, especially if
+                    it was posted - otherwise they've no way to thank
+                    anybody. Staying the mystery is a perfectly good
+                    choice too.
+                  </p>
+                </>
+              )}
 
               {/* Half of these used to live on the organizer's
                   confirmation screen, where the people they were
@@ -265,6 +303,59 @@ export default function RegisteredView({
                 reload the page.
               </p>
             </>
+          )}
+        </section>
+      )}
+
+      {/*
+       * The other direction, and the one nobody could answer before:
+       * who bought for you. In a room you find out by being handed
+       * the thing. Posted, you never do.
+       */}
+      {exchange.drawn && giver && (
+        <section className="reveal">
+          <h2>Who bought for you</h2>
+
+          {giver.revealed && giver.name ? (
+            <>
+              <p className="assignment-name">{giver.name}</p>
+              <p className="helper-text">
+                They chose to tell you. A thank-you, or a photo of the
+                thing being used, tends to go down well.
+              </p>
+            </>
+          ) : giver.asked ? (
+            <p className="helper-text" role="status">
+              We've asked them whether they'd like to be named. It's
+              entirely their call, and some people would rather stay
+              the mystery - so you may not hear back, and that's a
+              real answer rather than a fault.
+            </p>
+          ) : giver.canAsk ? (
+            <>
+              <p>
+                Still a mystery. If you'd like to thank whoever it was,
+                we can ask them whether they're happy to be named.
+              </p>
+
+              <button
+                type="button"
+                className="secondary-button"
+                disabled={busy}
+                onClick={() => onRequestReveal?.()}
+              >
+                Ask who bought for me
+              </button>
+
+              <p className="helper-text">
+                You won't find out who we asked, and they're never told
+                that you were the one who asked.
+              </p>
+            </>
+          ) : (
+            <p className="register-empty">
+              Nobody has drawn you in this exchange.
+            </p>
           )}
         </section>
       )}

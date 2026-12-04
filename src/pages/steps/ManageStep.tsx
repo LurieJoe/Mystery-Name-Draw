@@ -13,6 +13,10 @@ export default function ManageStep() {
     registrationOpen,
     changeRegistrationOpen,
     changeEventCode,
+    eventDate,
+    changeEventDate,
+    drawDate,
+    drawn,
     saving,
     exportExchange,
     managementLink,
@@ -43,6 +47,35 @@ export default function ManageStep() {
         <h3>Messages between participants</h3>
 
         <MessagingSetting />
+
+        <hr />
+
+        <h3>Exchange date</h3>
+
+        {/*
+          * Editable after the draw, unlike every other date. The ones
+          * the draw was made from are settled; this one is not, and an
+          * exchange that has already run is the likeliest to want it -
+          * it's what lets somebody ask who bought for them afterward.
+          */}
+        <label>
+          When the gifts change hands
+          <input
+            type="date"
+            value={eventDate}
+            min={drawDate || undefined}
+            disabled={saving}
+            onChange={(e) => void changeEventDate(e.target.value)}
+          />
+        </label>
+
+        <p className="helper-text">
+          {drawn
+            ? eventDate
+              ? "Participants will be nudged to buy their gift beforehand, and the morning after, each of them is asked whether they're happy to be named to the person they bought for. Nobody is named without saying yes, and you're never told who said what."
+              : "Optional. Set it and participants get a nudge to buy their gift beforehand - and afterward, anyone who wants to know who bought for them can ask. Worth doing if people aren't all in the same room."
+            : "Optional, and you can set or change it later, including after the draw."}
+        </p>
 
         <hr />
 

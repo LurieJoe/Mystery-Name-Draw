@@ -33,6 +33,7 @@ import {
   sendInvitationsRemotely,
   setOrganizerRestrictionRemotely,
   setMessagingEnabledRemotely,
+  setEventDateRemotely,
   setRegistrationOpenRemotely,
   updateExchangeRemotely,
   updateInviteeRemotely,
@@ -136,6 +137,17 @@ const [
 
 const [remindBeforeDrawDate, setRemindBeforeDrawDate] =
   useState(true);
+
+  /*
+   * The third date. Optional, so it starts empty rather than guessed
+   * at from the draw date: an exchange where the two are the same has
+   * no distinct event, and saying so by leaving this blank is more
+   * honest than filling it in for them.
+   */
+  const [eventDate, setEventDate] = useState("");
+
+  const [remindBeforeEventDate, setRemindBeforeEventDate] =
+    useState(true);
   const participantNameRef =
   useRef<HTMLInputElement>(null);
   const copyLink = async () => {
@@ -616,6 +628,40 @@ const [inviteEmail, setInviteEmail] = useState("");
    * the old one, so the opposite was true: the old links kept
    * working and the new code matched nothing.
    */
+  /*
+   * The event date on its own, because it is the one field worth
+   * changing after a draw and update_exchange refuses everything at
+   * that point - correctly, since the dates it edits are the ones the
+   * draw was made from.
+   */
+  const changeEventDate = async (next: string) => {
+    setEventDate(next);
+
+    if (!hasDatabase || !organizerToken) {
+      return { ok: true as const };
+    }
+
+    setSaving(true);
+    setSaveError(null);
+
+    try {
+      await setEventDateRemotely(organizerToken, next || null);
+
+      return { ok: true as const };
+    } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : "That date couldn't be saved just now.";
+
+      setSaveError(message);
+
+      return { ok: false as const, message };
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const changeEventCode = async () => {
     if (!hasDatabase || !organizerToken) {
       setEventCode(generateEventCode());
@@ -675,6 +721,8 @@ const [inviteEmail, setInviteEmail] = useState("");
         remindBeforeRegistrationDeadline:
           snapshot.remindBeforeRegistrationDeadline,
         remindBeforeDrawDate: snapshot.remindBeforeDrawDate,
+        eventDate: snapshot.eventDate,
+        remindBeforeEventDate: snapshot.remindBeforeEventDate,
       });
 
       return { ok: true as const, stored: true };
@@ -956,6 +1004,8 @@ const [inviteEmail, setInviteEmail] = useState("");
     noGiftLimit,
     remindBeforeRegistrationDeadline,
     remindBeforeDrawDate,
+    eventDate,
+    remindBeforeEventDate,
     allowOpenJoin,
     organizer: {
       name: organizerName,
@@ -1093,6 +1143,22 @@ const [inviteEmail, setInviteEmail] = useState("");
       flag(data.remindBeforeRegistrationDeadline, true)
     );
     setRemindBeforeDrawDate(flag(data.remindBeforeDrawDate, true));
+    // Shifted like the draw date is, or a template reused next year
+    // arrives with its event already in the past - and an event
+    // before the draw is refused outright. Dropped rather than
+    // nudged if the shift leaves it on the wrong side: a guessed
+    // party date is worse than no party date.
+    const fileEvent = text(data.eventDate);
+    const nextEvent = fileEvent
+      ? shiftIsoDateByYears(fileEvent, yearsForward)
+      : "";
+
+    setEventDate(
+      nextEvent && nextDrawDate && nextEvent < nextDrawDate
+        ? ""
+        : nextEvent
+    );
+    setRemindBeforeEventDate(flag(data.remindBeforeEventDate, true));
 
     // Exported with the template, so next year's exchange opens as
     // closed or open the way last year's did.
@@ -1448,6 +1514,8 @@ const [inviteEmail, setInviteEmail] = useState("");
         restored.remindBeforeRegistrationDeadline
       );
       setRemindBeforeDrawDate(restored.remindBeforeDrawDate);
+      setEventDate(restored.eventDate);
+      setRemindBeforeEventDate(restored.remindBeforeEventDate);
       setOrganizerName(restored.organizerName);
       setOrganizerEmail(restored.organizerEmail);
       setIncludeOrganizer(restored.includeOrganizer);
@@ -1720,6 +1788,11 @@ const addInvitee = async () => {
     setRemindBeforeRegistrationDeadline,
     remindBeforeDrawDate,
     setRemindBeforeDrawDate,
+    eventDate,
+    setEventDate,
+    remindBeforeEventDate,
+    setRemindBeforeEventDate,
+    changeEventDate,
     participantNameRef,
     copyLink,
     formatDate,

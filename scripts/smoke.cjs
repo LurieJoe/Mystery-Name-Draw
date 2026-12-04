@@ -881,6 +881,114 @@ const invitedView = {
   me: { ...registrationView.me, status: "Invited" },
 };
 
+// The two directions of the reveal. Before consent neither the name
+// nor anything standing in for it may reach the markup: a page that
+// holds the name and merely declines to draw it has already handed
+// it over.
+const revealProps = {
+  view: drawnView,
+  onSave: () => {},
+  onToggleRestriction: () => {},
+  onSetReminders: () => {},
+  onWithdraw: () => {},
+  onAllowReveal: () => {},
+  onRequestReveal: () => {},
+};
+
+check(
+  "before their giver agrees, a receiver is told nothing",
+  () =>
+    renderToStaticMarkup(
+      React.createElement(RegisteredView, {
+        ...revealProps,
+        assignment: { name: "Nadia Brandt", revealed: false },
+        giver: { revealed: false, canAsk: true, asked: false },
+      })
+    ),
+  ["Who bought for you", "Ask who bought for me", "Still a mystery"],
+  ["Marisol Vega"]
+);
+
+// The guard, under the conditions it exists for. my_giver sends no
+// name until there is consent, so the fixture above never reaches
+// the check at all. This one hands the page a name it has no right
+// to draw - the shape a future loosening of my_giver would produce -
+// and the page still must not draw it.
+check(
+  "a name arriving without consent is still not drawn",
+  () =>
+    renderToStaticMarkup(
+      React.createElement(RegisteredView, {
+        ...revealProps,
+        assignment: { name: "Nadia Brandt", revealed: false },
+        giver: {
+          revealed: false, name: "Marisol Vega", canAsk: true, asked: false,
+        },
+      })
+    ),
+  ["Ask who bought for me"],
+  ["Marisol Vega"]
+);
+
+check(
+  "once they agree, the receiver sees who it was",
+  () =>
+    renderToStaticMarkup(
+      React.createElement(RegisteredView, {
+        ...revealProps,
+        assignment: { name: "Nadia Brandt", revealed: false },
+        giver: {
+          revealed: true, name: "Marisol Vega", canAsk: false, asked: true,
+        },
+      })
+    ),
+  ["Who bought for you", "Marisol Vega"],
+  ["Ask who bought for me"]
+);
+
+check(
+  "somebody who asked is told it may simply not be answered",
+  () =>
+    renderToStaticMarkup(
+      React.createElement(RegisteredView, {
+        ...revealProps,
+        assignment: { name: "Nadia Brandt", revealed: false },
+        giver: { revealed: false, canAsk: true, asked: true },
+      })
+    ),
+  ["rather stay", "a real answer rather than a fault"],
+  ["Ask who bought for me", "Marisol Vega"]
+);
+
+check(
+  "a giver is offered the button, and told the choice is theirs",
+  () =>
+    renderToStaticMarkup(
+      React.createElement(RegisteredView, {
+        ...revealProps,
+        assignment: { name: "Nadia Brandt", revealed: false },
+        giver: { revealed: false, canAsk: true, asked: false },
+      })
+    ),
+  ["Let Nadia Brandt know it was me", "Staying the mystery"],
+  // The promise this feature made untrue, and which had to go.
+  ["no way for them to find out"]
+);
+
+check(
+  "and once they have told them, they are not asked again",
+  () =>
+    renderToStaticMarkup(
+      React.createElement(RegisteredView, {
+        ...revealProps,
+        assignment: { name: "Nadia Brandt", revealed: true },
+        giver: { revealed: false, canAsk: true, asked: false },
+      })
+    ),
+  ["has been told it was you"],
+  ["Let Nadia Brandt know it was me"]
+);
+
 check(
   "before the draw, the nudge is about the wishlist, not shopping",
   () =>

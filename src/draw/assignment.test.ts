@@ -759,6 +759,8 @@ console.log("\n8. Reading a pasted list");
       noGiftLimit: false,
       remindBeforeRegistrationDeadline: true,
       remindBeforeDrawDate: false,
+      eventDate: "",
+      remindBeforeEventDate: true,
       organizer: { name: " Thea Brandt ", email: " thea@example.com ", participating: true },
       invitees: [
         { name: " Rowan ", email: " rowan@example.com " },
@@ -770,6 +772,10 @@ console.log("\n8. Reading a pasted list");
 
   check("what people type gets trimmed on the way out", payload.name === "Office Secret Santa" && payload.giftBudget === "25");
   check("and so do the organizer's own fields", payload.organizer.email === "thea@example.com");
+  check(
+    "an empty exchange date is sent as no date, not an empty string",
+    payload.eventDate === null
+  );
   check(
     "a half-typed invitee with no address isn't sent",
     payload.invitees.length === 1 && payload.invitees[0].email === "rowan@example.com",
