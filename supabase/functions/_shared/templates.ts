@@ -438,6 +438,82 @@ export function eventReminderEmail(
 }
 
 /**
+ * May we say it was you?
+ *
+ * Asked of the giver the morning after the event, and the only email
+ * in the app whose whole purpose is to collect an answer. It names
+ * nobody - not even the person they bought for, whom they obviously
+ * know - because the giver's inbox is as readable over a shoulder as
+ * anybody else's, and a subject line pairing two names is the one
+ * thing this app spends its whole life avoiding.
+ *
+ * It has to be easy to ignore. Somebody who would rather stay
+ * unknown should be able to delete it and have that be the end of
+ * it, which is why nothing here says "confirm" or asks twice.
+ */
+export function revealPromptEmail(details: Personal): Email {
+  return {
+    subject: `${details.exchangeName}: may we say it was you?`,
+    body: compose(
+      [
+        `Hi ${details.name},`,
+        ``,
+        `${details.exchangeName} has happened, and the person you ` +
+          `bought for doesn't know it was you unless you were ` +
+          `standing in front of them when they opened it.`,
+        ``,
+        `If you'd like them to know, your page has a button that ` +
+          `tells them:`,
+        details.link,
+        ``,
+        `They can then thank you, or send you a photo of the thing ` +
+          `in use, which is usually the reason somebody asks.`,
+        ``,
+        `And if you'd rather stay the mystery, that's a perfectly ` +
+          `good answer. Ignore this and nothing happens - we won't ` +
+          `ask again, and they won't be told you were asked.`,
+        ``,
+        PERSONAL_LINK_WARNING,
+      ],
+      PARTICIPANT_SIGNOFF,
+      "Entirely up to you."
+    ),
+  };
+}
+
+/**
+ * They said yes, to the receiver who wondered.
+ *
+ * No name, like every other participant email. The name is the whole
+ * point of this one, which is exactly why it belongs on the page and
+ * not in an inbox: this email has done its job if it gets somebody
+ * to open the link.
+ */
+export function giverRevealedEmail(details: Personal): Email {
+  return {
+    subject: `${details.exchangeName}: your gift-giver said who they are`,
+    body: compose(
+      [
+        `Hi ${details.name},`,
+        ``,
+        `Whoever drew your name in ${details.exchangeName} has agreed ` +
+          `to be named, so you can find out who bought your gift.`,
+        ``,
+        `It's on your page:`,
+        details.link,
+        ``,
+        `Not in this email, for the same reason their name was never ` +
+          `in one before.`,
+        ``,
+        PERSONAL_LINK_WARNING,
+      ],
+      PARTICIPANT_SIGNOFF,
+      "Go and say thank you."
+    ),
+  };
+}
+
+/**
  * Your match changed, after you were already told your match.
  *
  * The hardest email in the app to get read. Everybody has already

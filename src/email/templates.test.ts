@@ -13,8 +13,10 @@ import {
   drawCompleteEmail,
   dropoutRepairedEmail,
   eventReminderEmail,
+  giverRevealedEmail,
   invitationsSentEmail,
   matchChangedEmail,
+  revealPromptEmail,
   rollCallEmail,
   type Email,
 } from "./templates.js";
@@ -57,6 +59,8 @@ const toParticipants: [string, Email][] = [
   ["event reminder", eventReminderEmail({
     ...personal, eventDate: "December 20",
   })],
+  ["reveal prompt", revealPromptEmail(personal)],
+  ["giver revealed", giverRevealedEmail(personal)],
 ];
 
 const toOrganizer: [string, Email][] = [
@@ -404,6 +408,53 @@ check(
   check(
     "it names nobody, like every other participant email",
     !email.body.includes("Mina") && email.body.includes(LINK)
+  );
+}
+
+/*
+ * The two halves of the reveal. Neither may carry a name: the one
+ * asking is in the giver's inbox, and a subject line pairing two
+ * people is the thing this app spends its life avoiding; the one
+ * answering is about a name, which is exactly why the name belongs
+ * on the page instead.
+ */
+{
+  const ask = revealPromptEmail(personal);
+  const told = giverRevealedEmail(personal);
+
+  check(
+    "the ask takes nothing that could name the other person",
+    revealPromptEmail.length === 1
+      && !JSON.stringify(ask).includes("Mina")
+  );
+
+  check(
+    "it makes ignoring it a real answer",
+    ask.body.includes("rather stay the mystery")
+      && ask.body.includes("Ignore this and nothing happens")
+  );
+
+  check(
+    "and promises the asking itself stays private",
+    ask.body.includes("won't be told you were asked")
+  );
+
+  check(
+    "the answer carries no name either, only the link",
+    giverRevealedEmail.length === 1
+      && !JSON.stringify(told).includes("Mina")
+      && told.body.includes(LINK)
+  );
+
+  check(
+    "and says why the name is not in it",
+    told.body.includes("never \nin one before")
+      || told.body.includes("never in one before")
+  );
+
+  check(
+    "the two subjects cannot be mistaken for each other",
+    ask.subject !== told.subject
   );
 }
 

@@ -19,6 +19,7 @@ import {
   drawResultEmail,
   eventReminderEmail,
   formatEmailDate,
+  giverRevealedEmail,
   invitationEmail,
   drawCompleteEmail,
   invitationsSentEmail,
@@ -26,6 +27,7 @@ import {
   messageWaitingEmail,
   registrationClosedEmail,
   registrationReminderEmail,
+  revealPromptEmail,
   rollCallEmail,
   type Email,
 } from "../_shared/templates.ts";
@@ -190,6 +192,12 @@ function render(row: Claimed): Email | null {
         ...personal,
         eventDate: formatEmailDate(String(row.eventDate ?? "")),
       });
+
+    case "reveal_prompt":
+      return revealPromptEmail(personal);
+
+    case "giver_revealed":
+      return giverRevealedEmail(personal);
 
     case "match_changed":
       return matchChangedEmail({
