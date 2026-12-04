@@ -17,6 +17,7 @@ import {
   drawFailedEmail,
   drawReminderEmail,
   drawResultEmail,
+  eventReminderEmail,
   formatEmailDate,
   invitationEmail,
   drawCompleteEmail,
@@ -39,6 +40,8 @@ type Claimed = {
   organizerName: string;
   drawDate: string;
   registrationDeadline: string;
+  /** Null on an exchange with no distinct event, which is most of them. */
+  eventDate: string | null;
   forOrganizer: boolean;
   token: string;
   context: Record<string, unknown>;
@@ -180,6 +183,12 @@ function render(row: Claimed): Email | null {
         registered: numberFrom(row.context, "registered"),
         invited: numberFrom(row.context, "invited"),
         drawDate,
+      });
+
+    case "event_reminder":
+      return eventReminderEmail({
+        ...personal,
+        eventDate: formatEmailDate(String(row.eventDate ?? "")),
       });
 
     case "match_changed":

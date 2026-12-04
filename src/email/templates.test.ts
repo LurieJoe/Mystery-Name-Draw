@@ -12,6 +12,7 @@ import {
   registrationReminderEmail,
   drawCompleteEmail,
   dropoutRepairedEmail,
+  eventReminderEmail,
   invitationsSentEmail,
   matchChangedEmail,
   rollCallEmail,
@@ -53,6 +54,9 @@ const toParticipants: [string, Email][] = [
   ["draw result", drawResultEmail(personal)],
   ["message waiting", messageWaitingEmail(personal)],
   ["match changed", matchChangedEmail({ ...personal, because: "left" })],
+  ["event reminder", eventReminderEmail({
+    ...personal, eventDate: "December 20",
+  })],
 ];
 
 const toOrganizer: [string, Email][] = [
@@ -370,6 +374,36 @@ check(
   check(
     "and it carries the management link, not a personal one",
     one.body.includes(MANAGE) && !one.body.includes("/me/")
+  );
+}
+
+/*
+ * The event reminder. Its reason for existing is the wishlist nudge,
+ * not the date - anybody can see the date. If that paragraph ever
+ * goes, the email is just a calendar notification nobody needed.
+ */
+{
+  const email = eventReminderEmail({ ...personal, eventDate: "December 20" });
+
+  check(
+    "it says when the exchange is, in the subject",
+    email.subject.includes("December 20")
+  );
+
+  check(
+    "it tells them to go and buy the thing",
+    email.body.includes("haven't picked up your gift yet")
+  );
+
+  check(
+    "and sends them back to the wishlist before they do",
+    email.body.includes("keep adding to their wishlist")
+      && email.body.includes("rather not receive")
+  );
+
+  check(
+    "it names nobody, like every other participant email",
+    !email.body.includes("Mina") && email.body.includes(LINK)
   );
 }
 

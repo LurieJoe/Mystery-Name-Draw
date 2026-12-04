@@ -400,6 +400,44 @@ export function drawCompleteEmail(details: {
 }
 
 /**
+ * The event is nearly here, so go and buy the thing.
+ *
+ * The only reminder that fires after the draw, and the only one
+ * about the gift rather than a deadline. Its real work is the second
+ * paragraph: wishlists can be edited right up to the event, and the
+ * person buying has no reason to look again unless something tells
+ * them to. A gift bought the day after somebody wrote "please, no
+ * more candles" is the exact failure this prevents.
+ */
+export function eventReminderEmail(
+  details: Personal & { eventDate: string }
+): Email {
+  return {
+    subject: `${details.exchangeName} is on ${details.eventDate}`,
+    body: compose(
+      [
+        `Hi ${details.name},`,
+        ``,
+        `${details.exchangeName} is on ${details.eventDate}. If you ` +
+          `haven't picked up your gift yet, this is the moment.`,
+        ``,
+        `Before you buy, it's worth opening your page one more time:`,
+        details.link,
+        ``,
+        `The person you drew can keep adding to their wishlist right ` +
+          `up to the day, and they may have said something about what ` +
+          `they'd rather not receive. Both are on that page, and both ` +
+          `are easier to read now than to guess at in a shop.`,
+        ``,
+        PERSONAL_LINK_WARNING,
+      ],
+      PARTICIPANT_SIGNOFF,
+      "Happy shopping."
+    ),
+  };
+}
+
+/**
  * Your match changed, after you were already told your match.
  *
  * The hardest email in the app to get read. Everybody has already
