@@ -15,6 +15,8 @@ export default function ManageStep() {
     changeEventCode,
     eventDate,
     changeEventDate,
+    remindBeforeEventDate,
+    changeEventReminder,
     drawDate,
     drawn,
     saving,
@@ -68,6 +70,20 @@ export default function ManageStep() {
             onChange={(e) => void changeEventDate(e.target.value)}
           />
         </label>
+
+        {eventDate && (
+          <label className="checkbox-inline">
+            <input
+              type="checkbox"
+              checked={remindBeforeEventDate}
+              disabled={saving}
+              onChange={(e) =>
+                void changeEventReminder(e.target.checked)
+              }
+            />
+            Remind participants to buy their gift two days before
+          </label>
+        )}
 
         <p className="helper-text">
           {drawn

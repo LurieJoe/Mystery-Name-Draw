@@ -502,6 +502,47 @@ check(
 // exists, because two other people are holding the other ends of
 // that person's match. Getting this branch wrong puts a button on
 // screen that either breaks a draw or just fails.
+// The event date on the manage screen, which is the only place a
+// drawn exchange can reach it. The nudge checkbox appears with the
+// date and not before: a reminder about an event nobody has named is
+// a switch with nothing on the end of it.
+check(
+  "a drawn exchange with no event date is offered one, and no switch",
+  () =>
+    renderToStaticMarkup(
+      React.createElement(Harness, {
+        step: 5,
+        Component: ManageStep,
+        extra: { drawn: true, eventDate: "", roster: thirteen },
+      })
+    ),
+  ["Exchange date", "When the gifts change hands"],
+  ["Remind participants to buy their gift two days before"]
+);
+
+check(
+  "and once it has a date, the nudge can be switched on there",
+  () =>
+    renderToStaticMarkup(
+      React.createElement(Harness, {
+        step: 5,
+        Component: ManageStep,
+        extra: {
+          drawn: true,
+          eventDate: "2026-12-24",
+          remindBeforeEventDate: true,
+          changeEventReminder: () => {},
+          roster: thirteen,
+        },
+      })
+    ),
+  [
+    "Remind participants to buy their gift two days before",
+    // The sentence that tells them what else the date switches on.
+    "asked whether they're happy to be named",
+  ]
+);
+
 check(
   "before the draw, somebody is simply removed",
   () =>

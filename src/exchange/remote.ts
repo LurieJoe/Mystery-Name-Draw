@@ -362,6 +362,22 @@ export async function setEventDateRemotely(
   });
 }
 
+/**
+ * The nudge before the event, on its own.
+ *
+ * Separate from the date because a drawn exchange can change this and
+ * nothing else, and because the two are separate controls on screen.
+ */
+export async function setEventReminderRemotely(
+  organizerToken: string,
+  wanted: boolean
+): Promise<{ remindBeforeEventDate: boolean }> {
+  return rpc("set_event_reminder", {
+    p_organizer_token: organizerToken,
+    p_wanted: wanted,
+  });
+}
+
 export async function previewRepairRemotely(
   organizerToken: string,
   inviteeId: string

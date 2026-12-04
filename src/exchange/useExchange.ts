@@ -34,6 +34,7 @@ import {
   setOrganizerRestrictionRemotely,
   setMessagingEnabledRemotely,
   setEventDateRemotely,
+  setEventReminderRemotely,
   setRegistrationOpenRemotely,
   updateExchangeRemotely,
   updateInviteeRemotely,
@@ -635,7 +636,16 @@ const [inviteEmail, setInviteEmail] = useState("");
    * draw was made from.
    */
   const changeEventDate = async (next: string) => {
+    const hadNoDate = !eventDate;
+
     setEventDate(next);
+
+    // set_event_date turns the nudge on the first time a date
+    // arrives. Mirrored here so the checkbox beside the field agrees
+    // immediately rather than after the next load.
+    if (hadNoDate && next) {
+      setRemindBeforeEventDate(true);
+    }
 
     if (!hasDatabase || !organizerToken) {
       return { ok: true as const };
@@ -653,6 +663,44 @@ const [inviteEmail, setInviteEmail] = useState("");
         error instanceof Error
           ? error.message
           : "That date couldn't be saved just now.";
+
+      setSaveError(message);
+
+      return { ok: false as const, message };
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  /*
+   * The nudge, for an exchange that has already drawn. Mirrors
+   * changeEventDate: the screen moves first, the database catches up,
+   * and a refusal puts the checkbox back rather than leaving it
+   * disagreeing with what is stored.
+   */
+  const changeEventReminder = async (wanted: boolean) => {
+    const previous = remindBeforeEventDate;
+
+    setRemindBeforeEventDate(wanted);
+
+    if (!hasDatabase || !organizerToken) {
+      return { ok: true as const };
+    }
+
+    setSaving(true);
+    setSaveError(null);
+
+    try {
+      await setEventReminderRemotely(organizerToken, wanted);
+
+      return { ok: true as const };
+    } catch (error) {
+      setRemindBeforeEventDate(previous);
+
+      const message =
+        error instanceof Error
+          ? error.message
+          : "That couldn't be saved just now.";
 
       setSaveError(message);
 
@@ -1793,6 +1841,7 @@ const addInvitee = async () => {
     remindBeforeEventDate,
     setRemindBeforeEventDate,
     changeEventDate,
+    changeEventReminder,
     participantNameRef,
     copyLink,
     formatDate,
