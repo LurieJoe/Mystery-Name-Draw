@@ -1656,6 +1656,35 @@
 }
 
 /* -------------------------------------------------------------- */
+/* The names called on exchange day.                              */
+/*                                                                */
+/* Read off a phone, in a room, by somebody who is also holding   */
+/* a drink - so the last name is the only one that has to be      */
+/* findable at a glance, and the ones above it are there for      */
+/* reassurance rather than for reading.                           */
+/* -------------------------------------------------------------- */
+
+.turn-called {
+  margin: 0 0 1rem;
+  padding-left: 1.6rem;
+}
+
+.turn-called li {
+  padding: 0.1rem 0;
+  color: #6b7280;
+}
+
+.turn-called li:last-child {
+  font-size: 1.35rem;
+  color: inherit;
+}
+
+.turn-called li::marker {
+  color: #7c3aed;
+  font-weight: 600;
+}
+
+/* -------------------------------------------------------------- */
 /* Taking somebody out after the draw.                            */
 /*                                                                */
 /* Sits under the row it belongs to, inside the same list grid,   */

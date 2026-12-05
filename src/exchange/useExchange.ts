@@ -3,7 +3,7 @@ import {
   formatDate,
   giftBudgetLabel as formatGiftBudget,
 } from "./format.js";
-import { useState, useRef, useMemo } from "react";
+import { useState, useRef, useMemo, useEffect } from "react";
 import type { ChangeEvent } from "react";
 import {
   createSeededRandom,
@@ -33,8 +33,11 @@ import {
   sendInvitationsRemotely,
   setOrganizerRestrictionRemotely,
   setMessagingEnabledRemotely,
+  nextTurnStartRemotely,
+  resetTurnsRemotely,
   setEventDateRemotely,
   setEventReminderRemotely,
+  turnProgressRemotely,
   setRegistrationOpenRemotely,
   updateExchangeRemotely,
   updateInviteeRemotely,
@@ -105,6 +108,43 @@ const [registrationOpen, setRegistrationOpen] = useState(true);
    * other ends of their match, and it needs a repair.
    */
   const [drawn, setDrawn] = useState(false);
+
+  /*
+   * Exchange day. Only the names already called and how many people
+   * are still to go - never the loops, which would say who bought for
+   * whom before the room had watched it happen.
+   */
+  const [turnsCalled, setTurnsCalled] = useState<string[]>([]);
+  const [turnsRemaining, setTurnsRemaining] = useState<number | null>(null);
+  const [turnsDone, setTurnsDone] = useState(false);
+
+  /*
+   * Read back what has already been called. Phones lock, parties run
+   * long, and an organizer who has to start the ceremony over because
+   * they put their phone in a pocket is worse than no feature at all.
+   */
+  useEffect(() => {
+    if (!hasDatabase || !drawn || !organizerToken) return;
+
+    let alive = true;
+
+    void turnProgressRemotely(organizerToken)
+      .then((progress) => {
+        if (!alive) return;
+
+        setTurnsCalled(progress.started);
+        setTurnsRemaining(progress.remaining);
+        setTurnsDone(progress.done);
+      })
+      .catch(() => {
+        // The rest of the manage screen is unaffected, and the first
+        // tap reports the true state anyway.
+      });
+
+    return () => {
+      alive = false;
+    };
+  }, [drawn, organizerToken]);
 
   // On by default, as the column is. The organizer can switch it off
   // for the whole exchange, which is blunt on purpose: a per-person
@@ -635,6 +675,65 @@ const [inviteEmail, setInviteEmail] = useState("");
    * that point - correctly, since the dates it edits are the ones the
    * draw was made from.
    */
+  /*
+   * Name somebody to start. One tap retires their whole loop, so the
+   * organizer taps once per loop - two or three times for a dozen
+   * people - rather than once per person. The room follows the chain
+   * itself, which it does faster than anybody can read names off a
+   * phone.
+   */
+  const startNextTurn = async () => {
+    if (!hasDatabase || !organizerToken) return null;
+
+    setSaving(true);
+    setSaveError(null);
+
+    try {
+      const picked = await nextTurnStartRemotely(organizerToken);
+
+      if (picked.name) {
+        setTurnsCalled((previous) => [...previous, picked.name as string]);
+      }
+
+      setTurnsRemaining(picked.remaining);
+      setTurnsDone(picked.done);
+
+      return picked;
+    } catch (error) {
+      setSaveError(
+        error instanceof Error
+          ? error.message
+          : "Couldn't pick somebody just now."
+      );
+
+      return null;
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const resetTurns = async () => {
+    if (!hasDatabase || !organizerToken) return;
+
+    setSaving(true);
+
+    try {
+      const progress = await resetTurnsRemotely(organizerToken);
+
+      setTurnsCalled(progress.started);
+      setTurnsRemaining(progress.remaining);
+      setTurnsDone(progress.done);
+    } catch (error) {
+      setSaveError(
+        error instanceof Error
+          ? error.message
+          : "Couldn't start that over just now."
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const changeEventDate = async (next: string) => {
     const hadNoDate = !eventDate;
 
@@ -1842,6 +1941,11 @@ const addInvitee = async () => {
     setRemindBeforeEventDate,
     changeEventDate,
     changeEventReminder,
+    turnsCalled,
+    turnsRemaining,
+    turnsDone,
+    startNextTurn,
+    resetTurns,
     participantNameRef,
     copyLink,
     formatDate,

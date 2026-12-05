@@ -413,6 +413,22 @@ Recorded so they aren't reopened by accident.
 - The organizer never receives a copy of an invitation — each carries the private link to that person's page. They get a receipt listing names and addresses instead.
 - A participant's own restrictions are shown to the organizer but can't be undone by them.
 - Quick Draw's two similar purpose cards stay as they are.
+- **The ceremony names starters only, never each turn.** On exchange
+  day the app says who begins; the room follows the chain by watching
+  who hands a gift to whom, and the organizer taps again only when a
+  loop closes. Announcing every turn was considered and dropped: the
+  app cannot know the speed of play, and an organizer reading thirteen
+  names off a phone is an organizer not at their own party. It also
+  happens to be the version that reveals nothing - a starter is a
+  random name among people whose turn has not come, which is a set the
+  whole room can already see.
+- **An exchange that runs the ceremony outs every giver, and the copy
+  does not yet say so.** A participant's page promises that nobody
+  finds out unless the giver chooses, which is true for a shipped
+  exchange and false for one where people hand gifts over in a room.
+  Left as is deliberately rather than reworded blind; the fix is
+  probably different wording for an exchange with the ceremony turned
+  on, not a change to the promise.
 - No phone number is stored until SMS is real.
 - **The draw stays a bipartite matching, not a single ring, and
   mutual pairs are allowed to happen.** Forcing one closed chain

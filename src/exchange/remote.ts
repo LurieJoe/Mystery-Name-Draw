@@ -378,6 +378,45 @@ export async function setEventReminderRemotely(
   });
 }
 
+/**
+ * Exchange day: who starts.
+ *
+ * The browser is handed one name and a count, never the loops. The
+ * set of people whose turn has gone is the cycle partition, and
+ * before the room has watched a loop happen that partition says who
+ * bought for whom.
+ */
+export type TurnProgress = {
+  /** The names already called, oldest first. The room heard them. */
+  started: string[];
+  remaining: number;
+  done: boolean;
+};
+
+export type TurnPick = {
+  name: string | null;
+  remaining: number;
+  done: boolean;
+};
+
+export async function nextTurnStartRemotely(
+  organizerToken: string
+): Promise<TurnPick> {
+  return rpc("next_turn_start", { p_organizer_token: organizerToken });
+}
+
+export async function turnProgressRemotely(
+  organizerToken: string
+): Promise<TurnProgress> {
+  return rpc("turn_progress", { p_organizer_token: organizerToken });
+}
+
+export async function resetTurnsRemotely(
+  organizerToken: string
+): Promise<TurnProgress> {
+  return rpc("reset_turns", { p_organizer_token: organizerToken });
+}
+
 export async function previewRepairRemotely(
   organizerToken: string,
   inviteeId: string

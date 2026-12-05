@@ -17,6 +17,11 @@ export default function ManageStep() {
     changeEventDate,
     remindBeforeEventDate,
     changeEventReminder,
+    turnsCalled,
+    turnsRemaining,
+    turnsDone,
+    startNextTurn,
+    resetTurns,
     drawDate,
     drawn,
     saving,
@@ -51,6 +56,78 @@ export default function ManageStep() {
         <MessagingSetting />
 
         <hr />
+
+        {/*
+          * Exchange day itself. Only appears once there is a draw to
+          * run a ceremony for.
+          */}
+        {drawn && (
+          <>
+            <h3>On the day</h3>
+
+            <p className="helper-text">
+              Somebody has to go first. Tap for a name, and from there
+              the room carries itself: whoever they hand a gift to goes
+              next, then whoever <em>that</em> person hands to, and so
+              on. Eventually it comes back around to someone who's
+              already been - that's when you tap again.
+            </p>
+
+            {turnsCalled.length > 0 && (
+              <ol className="turn-called">
+                {turnsCalled.map((name, index) => (
+                  <li key={`${name}-${index}`}>
+                    {index === turnsCalled.length - 1 ? (
+                      <strong>{name}</strong>
+                    ) : (
+                      name
+                    )}
+                  </li>
+                ))}
+              </ol>
+            )}
+
+            {turnsDone ? (
+              <p className="helper-text" role="status">
+                That's everybody. Enjoy the rest of it.
+              </p>
+            ) : (
+              <button
+                type="button"
+                className="primary-button"
+                disabled={saving}
+                onClick={() => void startNextTurn()}
+              >
+                {turnsCalled.length === 0
+                  ? "Who goes first?"
+                  : "Who goes next?"}
+              </button>
+            )}
+
+            {turnsCalled.length > 0 && (
+              <>
+                {!turnsDone && turnsRemaining !== null && (
+                  <p className="helper-text">
+                    {turnsRemaining === 1
+                      ? "One person still to go."
+                      : `${turnsRemaining} people still to go.`}
+                  </p>
+                )}
+
+                <button
+                  type="button"
+                  className="secondary-button"
+                  disabled={saving}
+                  onClick={() => void resetTurns()}
+                >
+                  Start the order over
+                </button>
+              </>
+            )}
+
+            <hr />
+          </>
+        )}
 
         <h3>Exchange date</h3>
 

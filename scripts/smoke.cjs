@@ -502,6 +502,90 @@ check(
 // exists, because two other people are holding the other ends of
 // that person's match. Getting this branch wrong puts a button on
 // screen that either breaks a draw or just fails.
+// Exchange day. The screen names a starter and nothing else - no
+// part of it may say who hands to whom, because the room finds that
+// out by watching rather than by reading.
+check(
+  "before the draw there is no ceremony to run",
+  () =>
+    renderToStaticMarkup(
+      React.createElement(Harness, {
+        step: 5,
+        Component: ManageStep,
+        extra: { drawn: false, roster: thirteen },
+      })
+    ),
+  ["Manage Exchange"],
+  ["On the day", "Who goes first?"]
+);
+
+check(
+  "a drawn exchange is offered a starter, and told how the room carries on",
+  () =>
+    renderToStaticMarkup(
+      React.createElement(Harness, {
+        step: 5,
+        Component: ManageStep,
+        extra: {
+          drawn: true,
+          roster: thirteen,
+          turnsCalled: [],
+          turnsRemaining: 6,
+          turnsDone: false,
+          startNextTurn: () => {},
+          resetTurns: () => {},
+        },
+      })
+    ),
+  ["On the day", "Who goes first?", "whoever they hand a gift to goes"],
+  // Nothing has been called yet, so there is no list and no reset.
+  ["Start the order over", "still to go"]
+);
+
+check(
+  "mid-ceremony it shows what has been called and how many are left",
+  () =>
+    renderToStaticMarkup(
+      React.createElement(Harness, {
+        step: 5,
+        Component: ManageStep,
+        extra: {
+          drawn: true,
+          roster: thirteen,
+          turnsCalled: ["Marisol", "Nadia"],
+          turnsRemaining: 4,
+          turnsDone: false,
+          startNextTurn: () => {},
+          resetTurns: () => {},
+        },
+      })
+    ),
+  ["Who goes next?", "Marisol", "Nadia", "4 people still to go", "Start the order over"],
+  ["Who goes first?"]
+);
+
+check(
+  "and when everybody has gone it stops offering names",
+  () =>
+    renderToStaticMarkup(
+      React.createElement(Harness, {
+        step: 5,
+        Component: ManageStep,
+        extra: {
+          drawn: true,
+          roster: thirteen,
+          turnsCalled: ["Marisol", "Nadia", "Caio"],
+          turnsRemaining: 0,
+          turnsDone: true,
+          startNextTurn: () => {},
+          resetTurns: () => {},
+        },
+      })
+    ),
+  ["That's everybody"],
+  ["Who goes next?", "Who goes first?", "still to go"]
+);
+
 // The event date on the manage screen, which is the only place a
 // drawn exchange can reach it. The nudge checkbox appears with the
 // date and not before: a reminder about an event nobody has named is
