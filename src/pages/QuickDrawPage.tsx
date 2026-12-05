@@ -3,7 +3,12 @@ import Header from "../components/Header";
 import SiteFooter from "../components/SiteFooter";
 import { findAssignment, type DrawPerson } from "../draw/assignment";
 import { csvNamesForEditing, toCsvNames } from "../draw/csv";
-import { makeGroups, makeMutualPairs, parseNames } from "../draw/grouping";
+import {
+  makeGroups,
+  makeMutualPairs,
+  parseNames,
+  shuffle,
+} from "../draw/grouping";
 import { downloadFile } from "../downloadFile";
 import { navigate } from "../router";
 import "./ContentPage.css";
@@ -11,12 +16,13 @@ import "./QuickDrawPage.css";
 
 /**
  * Quick Draw asks what the draw is for before it asks for names. The
- * three mechanisms underneath (one-way assignment, mutual pairs, groups
- * of N) are the same three every time, but "who reviews whose work" and
- * "everyone draws a name" are the same mechanism described two very
- * different ways, and the wording of the result is most of the value.
+ * four mechanisms underneath (one-way assignment, mutual pairs, groups
+ * of N, and a running order) are the same four every time, but "who
+ * reviews whose work" and "everyone draws a name" are the same
+ * mechanism described two very different ways, and the wording of the
+ * result is most of the value.
  */
-type Mechanism = "assign" | "pairs" | "groups";
+type Mechanism = "assign" | "pairs" | "groups" | "order";
 
 type Purpose = {
   id: string;
@@ -71,6 +77,18 @@ const PURPOSES: Purpose[] = [
     resultHeading: "The pairs",
   },
   {
+    id: "order",
+    title: "Decide who picks first",
+    blurb:
+      "A Yankee swap, a white elephant, or anything where people take turns choosing. Nobody is matched with anybody - everyone just gets a place in line, from first pick to last.",
+    mechanism: "order",
+    namesHeading: "Who's picking?",
+    placeholder: "Rowan\nMina\nTheo\nNadia",
+    line: (from) => from,
+    groupNoun: "Pick",
+    resultHeading: "The picking order",
+  },
+  {
     id: "groups",
     title: "Split into groups",
     blurb:
@@ -87,6 +105,7 @@ const PURPOSES: Purpose[] = [
 type Result =
   | { kind: "assign"; pairs: { from: string; to: string }[] }
   | { kind: "sets"; sets: DrawPerson[][] }
+  | { kind: "order"; order: DrawPerson[] }
   | { kind: "error"; message: string };
 
 export default function QuickDrawPage() {
@@ -128,6 +147,18 @@ export default function QuickDrawPage() {
       return;
     }
 
+    /*
+     * A picking order is a shuffle and nothing else - there is no
+     * pairing to solve, because nobody is matched with anybody. It
+     * goes through the same shuffle the groups use rather than
+     * growing its own, so there is one place where fairness has to
+     * be right instead of two.
+     */
+    if (chosen.mechanism === "order") {
+      setResult({ kind: "order", order: shuffle(people, Math.random) });
+      return;
+    }
+
     setResult({
       kind: "sets",
       sets:
@@ -141,6 +172,12 @@ export default function QuickDrawPage() {
     if (drawn.kind === "assign") {
       return drawn.pairs
         .map((pair) => chosen.line(pair.from, pair.to))
+        .join("\n");
+    }
+
+    if (drawn.kind === "order") {
+      return drawn.order
+        .map((person, index) => `${index + 1}. ${person.name}`)
         .join("\n");
     }
 
@@ -351,7 +388,19 @@ export default function QuickDrawPage() {
                   <>
                     <h2>{purpose.resultHeading}</h2>
 
-                    {result.kind === "assign" ? (
+                    {result.kind === "order" ? (
+                      /*
+                       * An ordered list, so the numbers are the
+                       * browser's rather than something typed into
+                       * the text - which matters when somebody
+                       * copies three names out of the middle.
+                       */
+                      <ol className="quick-order">
+                        {result.order.map((person) => (
+                          <li key={person.id}>{person.name}</li>
+                        ))}
+                      </ol>
+                    ) : result.kind === "assign" ? (
                       <ul className="quick-list">
                         {result.pairs.map((pair) => (
                           <li key={`${pair.from}-${pair.to}`}>

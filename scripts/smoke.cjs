@@ -736,7 +736,34 @@ check(
       globalThis.window.location.hash = "";
     }
   },
-  ["Quick Draw", "What are you using this for?"]
+  [
+    "Quick Draw",
+    "What are you using this for?",
+    // Every purpose has to be on the first screen, because the screen
+    // is the whole navigation: a mechanism nobody can see from here
+    // is a mechanism nobody uses.
+    "Everyone draws a name",
+    "Hand each person someone else's work",
+    "Partner people up",
+    "Decide who picks first",
+    "Split into groups",
+  ]
+);
+
+// The picking order is the one purpose that matches nobody with
+// anybody, so its card has to say so rather than reading like
+// another pairing.
+check(
+  "the picking order explains that nobody is matched with anybody",
+  () => {
+    globalThis.window.location.hash = "#/quick";
+    try {
+      return renderToStaticMarkup(React.createElement(App));
+    } finally {
+      globalThis.window.location.hash = "";
+    }
+  },
+  ["Yankee swap", "Nobody is matched with anybody", "first pick to last"]
 );
 
 // The screen a registered person comes back to. It only appears after

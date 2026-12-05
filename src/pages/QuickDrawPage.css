@@ -166,6 +166,26 @@
   font-size: 1.05rem;
 }
 
+/*
+ * The picking order. Numbered by the list rather than by the text,
+ * and spaced a little wider than .quick-list because this one gets
+ * read out loud in a room while people wait to hear their place.
+ */
+.quick-order {
+  margin: 0;
+  padding-left: 1.6rem;
+  font-size: 1.05rem;
+}
+
+.quick-order li {
+  padding: 0.15rem 0;
+}
+
+.quick-order li::marker {
+  color: #7c3aed;
+  font-weight: 600;
+}
+
 .quick-sets {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));

@@ -394,6 +394,53 @@ console.log("\n7. Grouping and pairing");
     "shuffling keeps everyone",
     everyoneOnce([shuffle(people(20), Math.random)], 20)
   );
+
+  check(
+    "and leaves the list it was given alone",
+    (() => {
+      const original = people(8);
+      const before = original.map((person) => person.id).join(",");
+
+      shuffle(original, Math.random);
+
+      return original.map((person) => person.id).join(",") === before;
+    })()
+  );
+
+  /*
+   * Quick Draw's picking order is this shuffle and nothing else, so a
+   * biased one hands out first pick unevenly - and first pick is the
+   * seat everybody wants in a Yankee swap.
+   *
+   * This catches the classic Fisher-Yates mistake, drawing j from the
+   * whole array rather than from 0..i. That version is wrong in a way
+   * no eye test finds: the names still come out shuffled, they just
+   * land in some positions more often than others.
+   */
+  {
+    const size = 5;
+    const runs = 6000;
+    const expected = runs / size;
+    const counts: number[][] = Array.from({ length: size }, () =>
+      Array.from({ length: size }, () => 0)
+    );
+
+    for (let run = 0; run < runs; run += 1) {
+      shuffle(people(size), Math.random).forEach((person, position) => {
+        counts[Number(person.id.replace(/\D/g, ""))][position] += 1;
+      });
+    }
+
+    const worst = Math.max(
+      ...counts.flat().map((n) => Math.abs(n - expected) / expected)
+    );
+
+    check(
+      "and puts everybody in every position about equally often",
+      worst < 0.2,
+      `worst cell was ${(worst * 100).toFixed(1)}% off an even spread`
+    );
+  }
 }
 
 console.log("\n8. Reading a pasted list");
