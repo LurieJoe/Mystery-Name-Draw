@@ -52,6 +52,17 @@ begin
   v_id := (v_created ->> 'exchangeId')::uuid;
   v_code := v_created ->> 'eventCode';
 
+  -- A real exchange has invited its people long before a reminder
+  -- falls due, and since 0033 a reminder only reaches somebody an
+  -- invitation actually got to. Without this the fixture describes
+  -- an exchange nobody was ever told about - which is the one shape
+  -- that now has to stay silent, and the shape that chased five real
+  -- people on 17 December 2026.
+  perform send_invitations(v_created ->> 'organizerToken');
+
+  update notifications set sent_at = now()
+  where exchange_id = v_id and kind = 'invitation';
+
   for i in 1..p_register loop
     perform join_exchange(v_code, 'Person ' || i,
                           'p' || i || '-' || p_name || '@example.com', null, null);
